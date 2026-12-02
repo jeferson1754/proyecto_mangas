@@ -94,6 +94,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
             if ($resultado) {
                 $idRegistros = mysqli_insert_id($conexion);
+                sincronizarLinkPrincipalModulo($db, $idRegistros, 'pendiente', $dato2, $estado);
                 echo "ID insertado: " . $idRegistros . "<br>";
             } else {
                 echo "Error en la inserción: " . mysqli_error($conexion) . "<br>";

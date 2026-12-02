@@ -119,6 +119,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 
             // Elimina la manga de la tabla original
+            $stmt_delete_links = $conexion->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = 'manga'");
+            $stmt_delete_links->bind_param("i", $idRegistros);
+            $stmt_delete_links->execute();
+
             $sql_delete = "DELETE FROM `$tabla` WHERE $fila7 = ?";
             $stmt_delete = $conexion->prepare($sql_delete);
             $stmt_delete->bind_param("i", $idRegistros);
@@ -175,6 +179,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($stmt->execute()) {
                 $iden = $conexion->insert_id;
                 echo "Registro insertado correctamente en pendientes.<br>";
+                $stmt_move_links = $conexion->prepare(
+                    "UPDATE manga_links SET ID_Registro = ?, Modulo = 'pendiente'
+                     WHERE ID_Registro = ? AND Modulo = 'manga'"
+                );
+                $stmt_move_links->bind_param("ii", $iden, $idRegistros);
+                $stmt_move_links->execute();
+                if ($stmt_move_links->affected_rows === 0 && $dato2 !== '') {
+                    sincronizarLinkPrincipalModulo($db, $iden, 'pendiente', $dato2, $dato13);
+                }
             } else {
                 echo "Error al insertar: " . $stmt->error . "<br>";
             }

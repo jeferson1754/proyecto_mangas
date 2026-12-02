@@ -80,10 +80,10 @@ $indice_principal = isset($_POST['link_principal']) ? (int)$_POST['link_principa
 $dato2  = ''; // Guardará el Link Principal para las tablas manga y tachiyomi
 $estado = 'Faltante'; // Guardará el Estado del Link Principal
 
-$stmt_del = $db->prepare("DELETE FROM manga_links WHERE ID_Manga = ?");
+$stmt_del = $db->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = 'manga'");
 $stmt_del->execute([$idRegistros]);
 
-$stmt_ins = $db->prepare("INSERT INTO manga_links (ID_Manga, Link, Dominio, Estado_Link, Es_Principal) VALUES (?, ?, ?, ?, ?)");
+$stmt_ins = $db->prepare("INSERT INTO manga_links (ID_Registro, Modulo, Link, Dominio, Estado_Link, Es_Principal) VALUES (?, 'manga', ?, ?, ?, ?)");
 $hay_principal_valido = false;
 
 foreach ($links_post as $idx => $url_raw) {
@@ -109,7 +109,7 @@ foreach ($links_post as $idx => $url_raw) {
 
 // Si el radio principal apuntaba a un input vacío, asignamos el primer link válido como principal
 if (!$hay_principal_valido) {
-    $stmt_first = $db->prepare("SELECT ID, Link, Estado_Link FROM manga_links WHERE ID_Manga = ? ORDER BY ID ASC LIMIT 1");
+    $stmt_first = $db->prepare("SELECT ID, Link, Estado_Link FROM manga_links WHERE ID_Registro = ? AND Modulo = 'manga' ORDER BY ID ASC LIMIT 1");
     $stmt_first->execute([$idRegistros]);
     if ($primero = $stmt_first->fetch(PDO::FETCH_ASSOC)) {
         $db->prepare("UPDATE manga_links SET Es_Principal = 1 WHERE ID = ?")->execute([$primero['ID']]);

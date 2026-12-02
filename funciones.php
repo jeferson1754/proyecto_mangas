@@ -124,3 +124,32 @@ function guardarSecuenciaCapitulos($conexion, $tabla, $columnaId, $id, $columnaD
     $stmt->close();
     return true;
 }
+
+function sincronizarLinkPrincipalModulo($db, $idRegistro, $modulo, $link, $estado)
+{
+    if (!in_array($modulo, ['manga', 'pendiente', 'todo'], true)) {
+        throw new InvalidArgumentException('Modulo de enlace no valido.');
+    }
+
+    $idRegistro = (int)$idRegistro;
+    $link = trim((string)$link);
+    $stmt = $db->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = ?");
+    $stmt->execute([$idRegistro, $modulo]);
+
+    if ($link === '') {
+        return;
+    }
+
+    $host = parse_url($link, PHP_URL_HOST);
+    $dominio = $host ? preg_replace('/^www\./', '', strtolower($host)) : '';
+    $estado = trim((string)$estado);
+    if ($estado === '') {
+        $estado = 'Activo';
+    }
+
+    $stmt = $db->prepare(
+        "INSERT INTO manga_links (ID_Registro, Modulo, Link, Dominio, Estado_Link, Es_Principal)
+         VALUES (?, ?, ?, ?, ?, 1)"
+    );
+    $stmt->execute([$idRegistro, $modulo, $link, $dominio, $estado]);
+}

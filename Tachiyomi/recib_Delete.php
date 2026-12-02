@@ -181,6 +181,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($stmt->execute()) {
                 $iden = $conexion->insert_id;
                 echo "Registro insertado correctamente en pendientes.<br>";
+                $stmt_move_links = $conexion->prepare(
+                    "UPDATE manga_links SET ID_Registro = ?, Modulo = 'pendiente'
+                     WHERE ID_Registro = ? AND Modulo = 'manga'"
+                );
+                $stmt_move_links->bind_param("ii", $iden, $idManga);
+                $stmt_move_links->execute();
+                if ($stmt_move_links->affected_rows === 0 && $Link_manga !== '') {
+                    sincronizarLinkPrincipalModulo($db, $iden, 'pendiente', $Link_manga, $estadolink_manga);
+                }
             } else {
                 echo "Error al insertar: " . $stmt->error . "<br>";
             }

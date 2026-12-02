@@ -114,10 +114,11 @@ if ($ids_mangas) {
     $lista_ids = implode(',', $ids_mangas);
     $resultado_links = mysqli_query(
         $conexion,
-        "SELECT ID_Manga, Link, Dominio, Estado_Link, Es_Principal
+        "SELECT ID_Registro, Link, Dominio, Estado_Link, Es_Principal
          FROM manga_links
-         WHERE ID_Manga IN ($lista_ids)
-         ORDER BY ID_Manga ASC, Es_Principal DESC, ID ASC"
+         WHERE ID_Registro IN ($lista_ids)
+           AND Modulo = 'manga'
+         ORDER BY ID_Registro ASC, Es_Principal DESC, ID ASC"
     );
     if (!$resultado_links) {
         http_response_code(500);
@@ -126,7 +127,7 @@ if ($ids_mangas) {
     }
 
     while ($link = mysqli_fetch_assoc($resultado_links)) {
-        $id_manga = (int)$link['ID_Manga'];
+        $id_manga = (int)$link['ID_Registro'];
         if (isset($mangas[$id_manga])) {
             $mangas[$id_manga]['links'][] = [
                 'url' => $link['Link'],

@@ -86,6 +86,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if ($stmt->execute()) {
             $iden = $conexion->insert_id;
+            $modulo_links = $modulo == "Manga" ? "manga" : "pendiente";
+            sincronizarLinkPrincipalModulo($db, $ID_Eliminado, $modulo_links, $link, $estdo_link);
             echo "Registro recuperado correctamente .<br>";
         } else {
             echo "Error al insertar: " . $stmt->error . "<br>";

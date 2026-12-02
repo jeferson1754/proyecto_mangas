@@ -67,7 +67,7 @@
                 $lista_estados_link = $stmt_est->fetchAll(PDO::FETCH_COLUMN);
 
                 $id_actual_manga = (int)$mostrar[$fila7];
-                $q_links_edit = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Manga = $id_actual_manga ORDER BY Es_Principal DESC, ID ASC");
+                $q_links_edit = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Registro = $id_actual_manga AND Modulo = 'manga' ORDER BY Es_Principal DESC, ID ASC");
                 $links_guardados = $q_links_edit ? mysqli_fetch_all($q_links_edit, MYSQLI_ASSOC) : [];
 
                 if (empty($links_guardados)) {

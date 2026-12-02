@@ -78,6 +78,18 @@ if (isset($_POST['Mangas'])) {
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
             echo "<br>";
+            if ($resultado) {
+                $id_manga_nuevo = mysqli_insert_id($conexion);
+                $stmt_move_links = $conexion->prepare(
+                    "UPDATE manga_links SET ID_Registro = ?, Modulo = 'manga'
+                     WHERE ID_Registro = ? AND Modulo = 'pendiente'"
+                );
+                $stmt_move_links->bind_param("ii", $id_manga_nuevo, $idRegistros);
+                $stmt_move_links->execute();
+                if ($stmt_move_links->affected_rows === 0 && $dato2 !== '') {
+                    sincronizarLinkPrincipalModulo($db, $id_manga_nuevo, 'manga', $dato2, $dato13);
+                }
+            }
         } catch (PDOException $e) {
             echo $e;
             echo "<br>";
@@ -290,6 +302,9 @@ if (isset($_POST['Mangas'])) {
 
     try {
         $sql = "DELETE FROM `$tabla` WHERE $fila7='$idRegistros';";
+        $stmt_delete_links = $conexion->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = 'pendiente'");
+        $stmt_delete_links->bind_param("i", $idRegistros);
+        $stmt_delete_links->execute();
         $resultado = mysqli_query($conexion, $sql);
         echo $sql;
     } catch (PDOException $e) {

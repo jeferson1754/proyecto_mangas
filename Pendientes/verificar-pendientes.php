@@ -86,23 +86,16 @@ if (!$resultado) {
 }
 
 $pendientes = [];
+$ids_pendientes = [];
 while ($pendiente = mysqli_fetch_assoc($resultado)) {
+    $id_pendiente = (int)$pendiente['ID'];
+    $ids_pendientes[] = $id_pendiente;
     $link = $pendiente['Link'];
-    $links = [];
-    if ($link !== null && $link !== '') {
-        $links[] = [
-            'url' => $link,
-            'dominio' => null,
-            'estado' => $pendiente['Estado_Link'],
-            'principal' => true,
-        ];
-    }
-
-    $pendientes[] = [
-        'id' => (int)$pendiente['ID'],
+    $pendientes[$id_pendiente] = [
+        'id' => $id_pendiente,
         'nombre' => $pendiente['Nombre'],
         'link' => $link,
-        'links' => $links,
+        'links' => [],
         'estado' => $pendiente['Estado'],
         'estado_link' => $pendiente['Estado_Link'],
         'capitulos_vistos' => $pendiente['Capitulos Vistos'] === null ? null : (float)$pendiente['Capitulos Vistos'],
@@ -117,6 +110,48 @@ while ($pendiente = mysqli_fetch_assoc($resultado)) {
     ];
 }
 
+$ids_pendientes = array_values(array_unique(array_map('intval', $ids_pendientes)));
+if ($ids_pendientes) {
+    $lista_ids = implode(',', $ids_pendientes);
+    $resultado_links = mysqli_query(
+        $conexion,
+        "SELECT ID_Registro, Link, Dominio, Estado_Link, Es_Principal
+         FROM manga_links
+         WHERE ID_Registro IN ($lista_ids)
+           AND Modulo = 'pendiente'
+         ORDER BY ID_Registro ASC, Es_Principal DESC, ID ASC"
+    );
+    if (!$resultado_links) {
+        http_response_code(500);
+        error_log('No se pudieron consultar los enlaces de los mangas pendientes: ' . mysqli_error($conexion));
+        exit('{"error":"No se pudieron consultar los enlaces de los mangas pendientes."}');
+    }
+
+    while ($link = mysqli_fetch_assoc($resultado_links)) {
+        $id_pendiente = (int)$link['ID_Registro'];
+        if (isset($pendientes[$id_pendiente])) {
+            $pendientes[$id_pendiente]['links'][] = [
+                'url' => $link['Link'],
+                'dominio' => $link['Dominio'],
+                'estado' => $link['Estado_Link'],
+                'principal' => (bool)$link['Es_Principal'],
+            ];
+        }
+    }
+}
+
+foreach ($pendientes as &$pendiente) {
+    if (!$pendiente['links'] && $pendiente['link'] !== null && $pendiente['link'] !== '') {
+        $pendiente['links'][] = [
+            'url' => $pendiente['link'],
+            'dominio' => null,
+            'estado' => $pendiente['estado_link'],
+            'principal' => true,
+        ];
+    }
+}
+unset($pendiente);
+
 $respuesta = [
     'pagina' => $pagina,
     'limite' => $limite,
@@ -124,7 +159,7 @@ $respuesta = [
     'paginas' => $paginas,
     'siguiente' => $pagina < $paginas ? $pagina + 1 : null,
     'anterior' => $pagina > 1 ? $pagina - 1 : null,
-    'mangas' => $pendientes,
+    'mangas' => array_values($pendientes),
 ];
 
 $json = json_encode($respuesta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);

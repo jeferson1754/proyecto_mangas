@@ -155,9 +155,9 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                 <select class="form-select" style="max-width: 200px;" name="dominio">
                     <option value="">Seleccione Dominio:</option>
                     <?php
-                    $query = $conexion->query(" SELECT Dominio AS dominio, COUNT(DISTINCT ID_Manga) AS total 
+                    $query = $conexion->query(" SELECT Dominio AS dominio, COUNT(DISTINCT ID_Registro) AS total 
                     FROM manga_links 
-                    WHERE Dominio != '' 
+                    WHERE Modulo = 'manga' AND Dominio != '' 
                     GROUP BY Dominio 
                     ORDER BY total DESC;");
                     while ($valores = mysqli_fetch_array($query)) {
@@ -200,7 +200,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
             $link = "";
         } else if (isset($_GET['linkeado'])) {
             $where = " WHERE manga.ID IN (
-                SELECT ID_Manga FROM manga_links WHERE Estado_Link IN ('Erroneo/Inexistente', 'Faltante') OR Link = ''
+                SELECT ID_Registro FROM manga_links WHERE Modulo = 'manga' AND (Estado_Link IN ('Erroneo/Inexistente', 'Faltante') OR Link = '')
             )$order limit 10";
 
 
@@ -233,11 +233,11 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
             $capi = "1";
             $titulo = "Tienen Anime";
         } else if (isset($_GET['tmo'])) {
-            $where = "WHERE manga.ID NOT IN (SELECT ID_Manga FROM manga_links WHERE Dominio LIKE '%zonatmo.com%') AND manga.Estado != 'Finalizado' ORDER BY manga.Fecha_Cambio1 DESC, manga.Hora_Cambio DESC limit 30";
+            $where = "WHERE manga.ID NOT IN (SELECT ID_Registro FROM manga_links WHERE Modulo = 'manga' AND Dominio LIKE '%zonatmo.com%') AND manga.Estado != 'Finalizado' ORDER BY manga.Fecha_Cambio1 DESC, manga.Hora_Cambio DESC limit 30";
             $capi = "1";
             $titulo = "Sin Link TMO";
         } else if (isset($_GET['cantidad-tmo'])) {
-            $where = "WHERE manga.ID IN (SELECT ID_Manga FROM manga_links WHERE Dominio LIKE '%zonatmo.com%') ORDER BY manga.Cantidad DESC, manga.Fecha_Cambio1 DESC limit 30";
+            $where = "WHERE manga.ID IN (SELECT ID_Registro FROM manga_links WHERE Modulo = 'manga' AND Dominio LIKE '%zonatmo.com%') ORDER BY manga.Cantidad DESC, manga.Fecha_Cambio1 DESC limit 30";
             $capi = "1";
             $titulo = "Cantidad + TMO";
         } else if (isset($_GET['tachiyomi'])) {
@@ -278,7 +278,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
             }
 
             if (!empty($dominio)) {
-                $conditions[] = "manga.ID IN (SELECT ID_Manga FROM manga_links WHERE Dominio = '$dominio')";
+                $conditions[] = "manga.ID IN (SELECT ID_Registro FROM manga_links WHERE Modulo = 'manga' AND Dominio = '$dominio')";
                 $titulo = "Dominio - " . $dominio;
             } else {
                 $dominio = "";
@@ -401,7 +401,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                             $anime = ($mostrar['Anime'] == 'SI') ? 'orange' : 'white';
 
                             // Obtener todos los links de este manga ordenados por el principal primero
-                            $q_links = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Manga = '{$mostrar['ID']}' ORDER BY Es_Principal DESC, ID ASC");
+                            $q_links = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Registro = '{$mostrar['ID']}' AND Modulo = 'manga' ORDER BY Es_Principal DESC, ID ASC");
                             $links_manga = mysqli_fetch_all($q_links, MYSQLI_ASSOC);
 
                             $link_principal = !empty($links_manga) ? $links_manga[0]['Link'] : '#';

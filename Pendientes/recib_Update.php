@@ -258,6 +258,12 @@ try {
     WHERE `$fila7`='" . $idRegistros . "'";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
+    if (!$resultado) {
+        alerta('Error al actualizar', 'No se pudo actualizar el manga pendiente.', 'error', "window.location='$link'");
+        die();
+    }
+
+    sincronizarLinkPrincipalModulo($db, $idRegistros, 'pendiente', $dato2, $estado);
 } catch (PDOException $e) {
     echo $e;
     echo "<br>";
