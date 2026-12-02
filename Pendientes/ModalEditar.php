@@ -72,10 +72,10 @@
                   }
 
                   if ($estados) {
-                    foreach ($estados as $estado) {
-                      echo "<option value='{$estado[$fila8]}' " .
-                        ($estado[$fila8] === $mostrar[$fila13] ? 'selected' : '') .
-                        ">{$estado[$fila8]}</option>";
+                    foreach ($estados as $estado_link_opcion) {
+                      echo "<option value='{$estado_link_opcion[$fila8]}' " .
+                        ($estado_link_opcion[$fila8] === $mostrar[$fila13] ? 'selected' : '') .
+                        ">{$estado_link_opcion[$fila8]}</option>";
                     }
                   }
                   ?>
@@ -121,10 +121,10 @@
                   }
 
                   if ($estados) {
-                    foreach ($estados as $estado) {
-                      echo "<option value='{$estado['Estado']}' " .
-                        ($estado['Estado'] === $mostrar[$fila8] ? 'selected' : '') .
-                        ">{$estado['Estado']}</option>";
+                    foreach ($estados as $estado_opcion) {
+                      echo "<option value='{$estado_opcion['Estado']}' " .
+                        ($estado_opcion['Estado'] === $mostrar[$fila8] ? 'selected' : '') .
+                        ">{$estado_opcion['Estado']}</option>";
                     }
                   }
                   ?>
@@ -148,10 +148,10 @@
                   }
 
                   if ($estados) {
-                    foreach ($estados as $estado) {
-                      echo "<option value='{$estado[$fila1]}' " .
-                        ($estado[$fila1] === $mostrar[$fila6] ? 'selected' : '') .
-                        ">{$estado[$fila1]}</option>";
+                    foreach ($estados as $lista_opcion) {
+                      echo "<option value='{$lista_opcion[$fila1]}' " .
+                        ($lista_opcion[$fila1] === $mostrar[$fila6] ? 'selected' : '') .
+                        ">{$lista_opcion[$fila1]}</option>";
                     }
                   }
                   ?>

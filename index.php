@@ -6,6 +6,10 @@ $fecha_actual = date('Y-m-d');
 $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
 
 $sizebtn = "sm";
+$busqueda_manga_form = $_GET['busqueda_manga'] ?? '';
+if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'array') {
+    $busqueda_manga_form = '';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -91,7 +95,7 @@ $sizebtn = "sm";
                         placeholder="Buscar manga..."
                         name="busqueda_manga"
                         id="busqueda_manga"
-                        value="<?= htmlspecialchars($_GET['busqueda_manga'] ?? '', ENT_QUOTES) ?>">
+                        value="<?= htmlspecialchars($busqueda_manga_form, ENT_QUOTES, 'UTF-8') ?>">
 
                     <!-- Botón personalizado para limpiar -->
                     <button type="button" class="btn btn-outline-secondary position-absolute top-50 end-0 translate-middle-y"
@@ -177,14 +181,14 @@ $sizebtn = "sm";
         // Limpiar parámetros GET y prevenir inyección SQL
         $columnas = "*";
 
-        $busqueda = isset($_GET['busqueda_manga']) ? (is_array($_GET['busqueda_manga']) ? '' : mysqli_real_escape_string($conexion, $_GET['busqueda_manga'])) : '';
+        $busqueda = mysqli_real_escape_string($conexion, $busqueda_manga_form);
         $listas = isset($_GET['todos']) ? (is_array($_GET['todos']) ? '' : mysqli_real_escape_string($conexion, $_GET['todos'])) : '';
         $capitulos = isset($_GET['capitulos']) ? (is_array($_GET['capitulos']) ? '' : mysqli_real_escape_string($conexion, $_GET['capitulos'])) : '';
         $dominio = isset($_GET['dominio']) ? (is_array($_GET['dominio']) ? '' : mysqli_real_escape_string($conexion, $_GET['dominio'])) : '';
 
         // Tratamiento especial para 'estado' para evitar el bug del "Array"
         $estado_raw = $_GET['estado'] ?? '';
-        if (is_array($estado_raw) || strtolower($estado_raw) === 'array') {
+        if (!is_string($estado_raw) || strtolower($estado_raw) === 'array') {
             $estado_raw = ''; // Si es un array de PHP o el texto plano "Array", lo limpiamos a vacío
         }
         $estado = mysqli_real_escape_string($conexion, $estado_raw);
