@@ -75,7 +75,8 @@ echo ($checkbox === "SI") ? "Anime_Verdadero<br>$checkbox<br>" : "Anime_Falso<br
 // 2. Procesamiento de Múltiples Links (tabla manga_links) + Retrocompatibilidad ($dato2 y $estado)
 $links_post       = $_POST['links'] ?? [];
 $estados_post     = $_POST['estados_link'] ?? [];
-$indice_principal = isset($_POST['link_principal']) ? (int)$_POST['link_principal'] : 0;
+$campo_principal  = 'link_principal_' . (int)$idRegistros;
+$indice_principal = isset($_POST[$campo_principal]) ? (int)$_POST[$campo_principal] : 0;
 
 $dato2  = ''; // Guardará el Link Principal para las tablas manga y tachiyomi
 $estado = 'Faltante'; // Guardará el Estado del Link Principal

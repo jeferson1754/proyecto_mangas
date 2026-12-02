@@ -332,9 +332,60 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
 
                             $verificado = ($mostrar['verificado'] == 'SI') ? 'green' : 'red';
                             $anime = ($mostrar['Anime'] == 'SI') ? 'orange' : 'white';
+                            $id_pendiente = (int)$mostrar['ID'];
+                            $q_links_pendiente = mysqli_query(
+                                $conexion,
+                                "SELECT * FROM manga_links WHERE ID_Registro = $id_pendiente AND Modulo = 'pendiente' ORDER BY Es_Principal DESC, ID ASC"
+                            );
+                            $links_pendiente = $q_links_pendiente ? mysqli_fetch_all($q_links_pendiente, MYSQLI_ASSOC) : [];
+
+                            if (empty($links_pendiente) && !empty($mostrar[$fila2])) {
+                                $links_pendiente[] = [
+                                    'Link' => $mostrar[$fila2],
+                                    'Dominio' => '',
+                                    'Estado_Link' => $mostrar[$fila13],
+                                    'Es_Principal' => 1
+                                ];
+                            }
+
+                            $link_principal = !empty($links_pendiente) ? $links_pendiente[0]['Link'] : '#';
+                            $estado_link_principal = !empty($links_pendiente) ? $links_pendiente[0]['Estado_Link'] : 'Sin Link';
                         ?>
                             <tr>
-                                <td class="fw-500"><a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila13] ?>" target="_blanck" class="link" style="text-decoration: none;"><?php echo $mostrar[$fila1] ?></a></td>
+                                <td class="fw-500">
+                                    <a href="<?= htmlspecialchars($link_principal, ENT_QUOTES, 'UTF-8') ?>"
+                                        title="<?= htmlspecialchars($estado_link_principal, ENT_QUOTES, 'UTF-8') ?>"
+                                        target="_blank" rel="noopener noreferrer" class="link" style="text-decoration: none;">
+                                        <?= htmlspecialchars($mostrar[$fila1], ENT_QUOTES, 'UTF-8') ?>
+                                    </a>
+                                    <?php if (count($links_pendiente) > 0): ?>
+                                        <div class="mt-1 d-flex flex-wrap gap-1">
+                                            <?php $principal_mostrado = false; ?>
+                                            <?php foreach ($links_pendiente as $link_item):
+                                                $dominio_link = $link_item['Dominio'] ?? '';
+                                                if ($dominio_link === '') {
+                                                    $dominio_link = parse_url($link_item['Link'], PHP_URL_HOST) ?: 'Enlace';
+                                                }
+                                                $nombre_web = explode('.', preg_replace('/^www\./', '', $dominio_link))[0];
+                                                $es_principal = ((int)$link_item['Es_Principal'] === 1) && !$principal_mostrado;
+                                                if ($es_principal) {
+                                                    $principal_mostrado = true;
+                                                }
+                                                $badge_color = ($link_item['Estado_Link'] === 'Erroneo/Inexistente')
+                                                    ? 'bg-danger'
+                                                    : ($es_principal ? 'bg-primary' : 'bg-secondary');
+                                            ?>
+                                                <a href="<?= htmlspecialchars($link_item['Link'], ENT_QUOTES, 'UTF-8') ?>"
+                                                    target="_blank" rel="noopener noreferrer"
+                                                    class="badge <?= $badge_color ?> text-decoration-none"
+                                                    style="font-size: 0.70rem;"
+                                                    title="<?= htmlspecialchars($link_item['Link'] . ' (' . $link_item['Estado_Link'] . ')', ENT_QUOTES, 'UTF-8') ?>">
+                                                    <i class="fas fa-external-link-alt fa-xs"></i> <?= htmlspecialchars($nombre_web, ENT_QUOTES, 'UTF-8') ?>
+                                                </a>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="fw-500"><?php echo $vista_vistos ?></td>
 
                                 <td class="fw-500"><?php echo $vista_totales ?></td>

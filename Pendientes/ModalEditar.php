@@ -48,38 +48,86 @@
 
           <!-- Info Grid -->
           <div class="row g-3">
-            <!-- Autor -->
-            <div class="col-md-6">
-              <div class="form-group">
-                <label class="form-label fw-bold"><?php echo $fila2 ?></label>
-                <input type="text" name="fila2" class="form-control" value="<?php echo $mostrar[$fila2]; ?>">
-              </div>
-            </div>
+            <div class="col-12">
+              <div class="bg-light p-3 rounded border">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="form-label fw-bold mb-0">
+                    <i class="fas fa-link me-1 text-primary"></i> <?php echo $fila2; ?> y <?php echo $titulo1; ?>
+                  </label>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarFilaLink('<?php echo $mostrar[$fila7]; ?>')">
+                    <i class="fas fa-plus me-1"></i> Agregar otra web
+                  </button>
+                </div>
 
-            <!-- Estado Link -->
-            <div class="col-md-6">
-              <div class="form-group">
-                <label class="form-label fw-bold"><?php echo $titulo1 ?></label>
-                <select name="fila13" class="form-select" required>
-                  <?php
-                  $query = "SELECT $fila8 FROM $tabla6;";
-                  $stmt = $db->prepare($query);
-                  $stmt->execute();
-                  $estados = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                <?php
+                $stmt_est = $db->prepare("SELECT $fila8 FROM $tabla6;");
+                $stmt_est->execute();
+                $lista_estados_link = $stmt_est->fetchAll(PDO::FETCH_COLUMN);
 
-                  if (empty($mostrar[$fila13])) {
-                    echo "<option value=''>Selecciona un Estado Link</option>";
+                $id_pendiente = (int)$mostrar[$fila7];
+                $q_links_edit = mysqli_query(
+                  $conexion,
+                  "SELECT * FROM manga_links WHERE ID_Registro = $id_pendiente AND Modulo = 'pendiente' ORDER BY Es_Principal DESC, ID ASC"
+                );
+                $links_guardados = $q_links_edit ? mysqli_fetch_all($q_links_edit, MYSQLI_ASSOC) : [];
+
+                if (empty($links_guardados)) {
+                  $links_guardados[] = [
+                    'Link' => $mostrar[$fila2] ?? '',
+                    'Estado_Link' => !empty($mostrar[$fila13]) ? $mostrar[$fila13] : 'Activo',
+                    'Es_Principal' => 1
+                  ];
+                }
+
+                $indice_principal_guardado = 0;
+                foreach ($links_guardados as $index => $link_guardado) {
+                  if ((int)$link_guardado['Es_Principal'] === 1) {
+                    $indice_principal_guardado = $index;
+                    break;
                   }
+                }
+                foreach ($links_guardados as $index => $link_guardado) {
+                  $links_guardados[$index]['Es_Principal'] = ($index === $indice_principal_guardado) ? 1 : 0;
+                }
+                ?>
 
-                  if ($estados) {
-                    foreach ($estados as $estado_link_opcion) {
-                      echo "<option value='{$estado_link_opcion[$fila8]}' " .
-                        ($estado_link_opcion[$fila8] === $mostrar[$fila13] ? 'selected' : '') .
-                        ">{$estado_link_opcion[$fila8]}</option>";
-                    }
-                  }
-                  ?>
-                </select>
+                <div id="contenedor-links-<?php echo $id_pendiente; ?>" class="contenedor-links">
+                  <?php foreach ($links_guardados as $index => $item_link): ?>
+                    <div class="row g-2 align-items-center mb-2 fila-link-item">
+                      <div class="col-auto" title="Marcar como link principal">
+                        <div class="form-check">
+                          <input class="form-check-input radio-principal" type="radio"
+                            name="link_principal_<?php echo $id_pendiente; ?>"
+                            value="<?php echo $index; ?>"
+                            onchange="seleccionarLinkPrincipal(this, '<?php echo $id_pendiente; ?>')"
+                            <?php echo ((int)$item_link['Es_Principal'] === 1) ? 'checked' : ''; ?>>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <input type="url" name="links[]" class="form-control form-control-sm"
+                          placeholder="https://..."
+                          value="<?php echo htmlspecialchars($item_link['Link'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
+                      </div>
+                      <div class="col-md-4">
+                        <select name="estados_link[]" class="form-select form-select-sm">
+                          <?php foreach ($lista_estados_link as $est_opcion): ?>
+                            <option value="<?php echo htmlspecialchars($est_opcion, ENT_QUOTES, 'UTF-8'); ?>"
+                              <?php echo ($est_opcion === $item_link['Estado_Link']) ? 'selected' : ''; ?>>
+                              <?php echo htmlspecialchars($est_opcion, ENT_QUOTES, 'UTF-8'); ?>
+                            </option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+                      <div class="col-auto">
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                          onclick="eliminarFilaLink(this, '<?php echo $id_pendiente; ?>')" title="Quitar enlace">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+                <small class="text-muted"><i class="fas fa-info-circle"></i> El círculo azul indica qué web se abrirá al hacer clic en el título.</small>
               </div>
             </div>
 
@@ -310,6 +358,47 @@
   function mostrarDiv(id) {
     const div = document.getElementById(`formDiv${id}`);
     div.style.display = div.style.display === 'none' ? 'block' : 'none';
+  }
+
+  function agregarFilaLink(idPendiente) {
+    const contenedor = document.getElementById('contenedor-links-' + idPendiente);
+    const filas = contenedor.querySelectorAll('.fila-link-item');
+    const nuevaFila = filas[0].cloneNode(true);
+    nuevaFila.querySelector('input[type="url"]').value = '';
+    const radio = nuevaFila.querySelector('.radio-principal');
+    radio.value = filas.length;
+    radio.checked = false;
+    contenedor.appendChild(nuevaFila);
+  }
+
+  function seleccionarLinkPrincipal(radio, idPendiente) {
+    const contenedor = document.getElementById('contenedor-links-' + idPendiente);
+    contenedor.querySelectorAll('.radio-principal').forEach(function(otroRadio) {
+      otroRadio.checked = otroRadio === radio;
+    });
+  }
+
+  function eliminarFilaLink(boton, idPendiente) {
+    const contenedor = document.getElementById('contenedor-links-' + idPendiente);
+    const filas = contenedor.querySelectorAll('.fila-link-item');
+
+    if (filas.length <= 1) {
+      filas[0].querySelector('input[type="url"]').value = '';
+      return;
+    }
+
+    const filaActual = boton.closest('.fila-link-item');
+    const eraPrincipal = filaActual.querySelector('.radio-principal').checked;
+    filaActual.remove();
+
+    const filasRestantes = contenedor.querySelectorAll('.fila-link-item');
+    filasRestantes.forEach((fila, idx) => {
+      fila.querySelector('.radio-principal').value = idx;
+    });
+
+    if (eraPrincipal && filasRestantes.length > 0) {
+      filasRestantes[0].querySelector('.radio-principal').checked = true;
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function() {

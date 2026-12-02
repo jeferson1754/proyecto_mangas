@@ -77,17 +77,29 @@
                     'Es_Principal' => 1
                   ];
                 }
+
+                $indice_principal_guardado = 0;
+                foreach ($links_guardados as $index => $link_guardado) {
+                  if ((int)$link_guardado['Es_Principal'] === 1) {
+                    $indice_principal_guardado = $index;
+                    break;
+                  }
+                }
+                foreach ($links_guardados as $index => $link_guardado) {
+                  $links_guardados[$index]['Es_Principal'] = ($index === $indice_principal_guardado) ? 1 : 0;
+                }
                 ?>
 
-                <div id="contenedor-links-<?php echo $mostrar[$fila7]; ?>">
+                <div id="contenedor-links-<?php echo $id_actual_manga; ?>" class="contenedor-links">
                   <?php foreach ($links_guardados as $index => $item_link): ?>
                     <div class="row g-2 align-items-center mb-2 fila-link-item">
                       <!-- Selector de Link Principal -->
                       <div class="col-auto" title="Marcar como link principal">
                         <div class="form-check">
                           <input class="form-check-input radio-principal" type="radio"
-                            name="link_principal"
+                            name="link_principal_<?php echo $id_actual_manga; ?>"
                             value="<?php echo $index; ?>"
+                            onchange="seleccionarLinkPrincipal(this, '<?php echo $id_actual_manga; ?>')"
                             <?php echo ($item_link['Es_Principal'] == 1) ? 'checked' : ''; ?>>
                         </div>
                       </div>
@@ -357,6 +369,13 @@
       radio.checked = false;
 
       contenedor.appendChild(nuevaFila);
+    }
+
+    function seleccionarLinkPrincipal(radio, idManga) {
+      const contenedor = document.getElementById('contenedor-links-' + idManga);
+      contenedor.querySelectorAll('.radio-principal').forEach(function(otroRadio) {
+        otroRadio.checked = otroRadio === radio;
+      });
     }
 
     function eliminarFilaLink(boton, idManga) {

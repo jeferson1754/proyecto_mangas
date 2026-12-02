@@ -417,8 +417,13 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                                     <!-- Badges para múltiples webs -->
                                     <?php if (count($links_manga) > 0): ?>
                                         <div class="mt-1 d-flex flex-wrap gap-1">
+                                            <?php $principal_mostrado = false; ?>
                                             <?php foreach ($links_manga as $lk):
-                                                $badge_color = ($lk['Estado_Link'] == 'Erroneo/Inexistente') ? 'bg-danger' : (($lk['Es_Principal'] == 1) ? 'bg-primary' : 'bg-secondary');
+                                                $es_principal = (int)$lk['Es_Principal'] === 1 && !$principal_mostrado;
+                                                if ($es_principal) {
+                                                    $principal_mostrado = true;
+                                                }
+                                                $badge_color = ($lk['Estado_Link'] == 'Erroneo/Inexistente') ? 'bg-danger' : ($es_principal ? 'bg-primary' : 'bg-secondary');
                                                 // Acortar nombre del dominio (ej: zonatmo.com -> zonatmo)
                                                 $nombre_web = explode('.', $lk['Dominio'])[0];
                                             ?>
