@@ -11,6 +11,8 @@
       <form method="POST" action="recib_Update.php" id="mi-formulario-<?php echo $mostrar[$fila7]; ?>">
         <input type="hidden" name="id" value="<?php echo $mostrar[$fila7]; ?>">
         <input type="hidden" name="cantidad" value="<?php echo $mostrar[$titulo3]; ?>">
+        <input type="hidden" name="link_principal" id="link-principal-<?php echo $mostrar[$fila7]; ?>"
+          value="<?php echo $indice_principal_guardado ?? 0; ?>">
         <?php include('regreso-modal.php'); ?>
 
         <div class="modal-body p-4">
@@ -369,6 +371,9 @@
     radio.value = filas.length;
     radio.checked = false;
     contenedor.appendChild(nuevaFila);
+    contenedor.querySelectorAll('.radio-principal').forEach(function(otroRadio, idx) {
+      otroRadio.value = idx;
+    });
   }
 
   function seleccionarLinkPrincipal(radio, idPendiente) {
@@ -376,6 +381,7 @@
     contenedor.querySelectorAll('.radio-principal').forEach(function(otroRadio) {
       otroRadio.checked = otroRadio === radio;
     });
+    document.getElementById('link-principal-' + idPendiente).value = radio.value;
   }
 
   function eliminarFilaLink(boton, idPendiente) {

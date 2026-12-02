@@ -81,59 +81,72 @@ if ($secuencia_capitulos === null) {
 $links_post = isset($_POST['links']) && is_array($_POST['links']) ? $_POST['links'] : [$dato2];
 $estados_post = isset($_POST['estados_link']) && is_array($_POST['estados_link']) ? $_POST['estados_link'] : [$estado];
 $campo_principal = 'link_principal_' . (int)$idRegistros;
-$indice_principal = isset($_POST[$campo_principal]) ? (int)$_POST[$campo_principal] : 0;
+$indice_principal = isset($_POST['link_principal'])
+    ? (int)$_POST['link_principal']
+    : (isset($_POST[$campo_principal]) ? (int)$_POST[$campo_principal] : 0);
 $dato2 = '';
 $estado = 'Faltante';
 
-$stmt_del_links = $db->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = 'pendiente'");
-$stmt_del_links->execute([$idRegistros]);
-$stmt_ins_link = $db->prepare(
-    "INSERT INTO manga_links (ID_Registro, Modulo, Link, Dominio, Estado_Link, Es_Principal)
-     VALUES (?, 'pendiente', ?, ?, ?, ?)"
-);
 $hay_principal_valido = false;
 $primer_link_id = null;
 $primer_link_url = '';
 $primer_link_estado = '';
 
-foreach ($links_post as $indice => $url_raw) {
-    if (!is_string($url_raw)) {
-        continue;
-    }
+try {
+    $db->beginTransaction();
+    $stmt_del_links = $db->prepare("DELETE FROM manga_links WHERE ID_Registro = ? AND Modulo = 'pendiente'");
+    $stmt_del_links->execute([$idRegistros]);
+    $stmt_ins_link = $db->prepare(
+        "INSERT INTO manga_links (ID_Registro, Modulo, Link, Dominio, Estado_Link, Es_Principal)
+         VALUES (?, 'pendiente', ?, ?, ?, ?)"
+    );
 
-    $url_limpia = trim($url_raw);
-    if ($url_limpia === '') {
-        continue;
-    }
+    foreach ($links_post as $indice => $url_raw) {
+        if (!is_string($url_raw)) {
+            continue;
+        }
 
-    $host = parse_url($url_limpia, PHP_URL_HOST) ?: '';
-    $dominio_limpio = preg_replace('/^www\./', '', strtolower($host));
-    $estado_actual = isset($estados_post[$indice]) && is_string($estados_post[$indice])
-        ? trim($estados_post[$indice])
-        : 'Activo';
-    if ($estado_actual === '') {
-        $estado_actual = 'Activo';
-    }
-    $es_principal = ((int)$indice === $indice_principal) ? 1 : 0;
+        $url_limpia = trim($url_raw);
+        if ($url_limpia === '') {
+            continue;
+        }
 
-    $stmt_ins_link->execute([$idRegistros, $url_limpia, $dominio_limpio, $estado_actual, $es_principal]);
-    if ($primer_link_id === null) {
-        $primer_link_id = (int)$db->lastInsertId();
-        $primer_link_url = $url_limpia;
-        $primer_link_estado = $estado_actual;
-    }
+        $host = parse_url($url_limpia, PHP_URL_HOST) ?: '';
+        $dominio_limpio = preg_replace('/^www\./', '', strtolower($host));
+        $estado_actual = isset($estados_post[$indice]) && is_string($estados_post[$indice])
+            ? trim($estados_post[$indice])
+            : 'Activo';
+        if ($estado_actual === '') {
+            $estado_actual = 'Activo';
+        }
+        $es_principal = ((int)$indice === $indice_principal) ? 1 : 0;
 
-    if ($es_principal === 1) {
-        $dato2 = mysqli_real_escape_string($conexion, $url_limpia);
-        $estado = mysqli_real_escape_string($conexion, $estado_actual);
-        $hay_principal_valido = true;
-    }
-}
+        $stmt_ins_link->execute([$idRegistros, $url_limpia, $dominio_limpio, $estado_actual, $es_principal]);
+        if ($primer_link_id === null) {
+            $primer_link_id = (int)$db->lastInsertId();
+            $primer_link_url = $url_limpia;
+            $primer_link_estado = $estado_actual;
+        }
 
-if (!$hay_principal_valido && $primer_link_id !== null) {
-    $db->prepare("UPDATE manga_links SET Es_Principal = 1 WHERE ID = ?")->execute([$primer_link_id]);
-    $dato2 = mysqli_real_escape_string($conexion, $primer_link_url);
-    $estado = mysqli_real_escape_string($conexion, $primer_link_estado);
+        if ($es_principal === 1) {
+            $dato2 = mysqli_real_escape_string($conexion, $url_limpia);
+            $estado = mysqli_real_escape_string($conexion, $estado_actual);
+            $hay_principal_valido = true;
+        }
+    }
+    
+    if (!$hay_principal_valido && $primer_link_id !== null) {
+        $db->prepare("UPDATE manga_links SET Es_Principal = 1 WHERE ID = ?")->execute([$primer_link_id]);
+        $dato2 = mysqli_real_escape_string($conexion, $primer_link_url);
+        $estado = mysqli_real_escape_string($conexion, $primer_link_estado);
+    }
+    $db->commit();
+} catch (PDOException $e) {
+    if ($db->inTransaction()) {
+        $db->rollBack();
+    }
+    alerta('Error al guardar links', 'No se pudieron guardar los links alternos.', 'error', "window.location='$link'");
+    die();
 }
 
 //Busca el fecha de la ultima actualizacion en mangas
