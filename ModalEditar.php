@@ -5,7 +5,7 @@
         <h5 class="modal-title d-flex align-items-center fw-bold">
           <i class="fas fa-edit me-2"></i>Actualizar Manga
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
 
       <form method="POST" action="recib_Update.php" id="mi-formulario-<?php echo $mostrar[$fila7]; ?>">
@@ -36,10 +36,11 @@
                 oninput="replicarTextoDesdeInput('<?php echo $mostrar[$fila7]; ?>')">
               <datalist id="suggestions<?php echo $mostrar[$fila7]; ?>">
                 <?php
-                $query_list = "SELECT * FROM `nombres_mangas` WHERE ID_Manga='$mostrar[$fila7]'";
+                $id_sug = (int)$mostrar[$fila7];
+                $query_list = "SELECT * FROM `nombres_mangas` WHERE ID_Manga = $id_sug";
                 $result_list = mysqli_query($conexion, $query_list);
                 while ($row_list = mysqli_fetch_assoc($result_list)) {
-                  echo "<option value='" . htmlspecialchars($row_list['Nombre']) . "'>";
+                  echo "<option value='" . htmlspecialchars($row_list['Nombre'], ENT_QUOTES) . "'>";
                 }
                 ?>
               </datalist>
@@ -48,29 +49,78 @@
 
           <!-- Info Grid -->
           <div class="row g-3">
-            <div class="col-md-6">
-              <div class="form-group">
-                <label class="form-label fw-bold"><?php echo $fila2 ?></label>
-                <input type="text" name="fila2" class="form-control" value="<?php echo $mostrar[$fila2]; ?>">
-              </div>
-            </div>
+            <!-- Gestión Dinámica de Múltiples Links -->
+            <div class="col-12">
+              <div class="bg-light p-3 rounded border">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <label class="form-label fw-bold mb-0">
+                    <i class="fas fa-link me-1 text-primary"></i> <?php echo $fila2; ?> y <?php echo $titulo1; ?>
+                  </label>
+                  <button type="button" class="btn btn-sm btn-outline-primary" onclick="agregarFilaLink('<?php echo $mostrar[$fila7]; ?>')">
+                    <i class="fas fa-plus me-1"></i> Agregar otra web
+                  </button>
+                </div>
 
-            <div class="col-md-6">
-              <div class="form-group">
-                <label class="form-label fw-bold"><?php echo $titulo1 ?></label>
-                <select name="fila13" class="form-select" required>
-                  <?php
-                  $query = "SELECT $fila8 FROM $tabla6;";
-                  $stmt = $db->prepare($query);
-                  $stmt->execute();
-                  $estados = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                  if (empty($mostrar[$fila13])) echo "<option value=''>Selecciona un Estado Link</option>";
-                  foreach ($estados as $estado) {
-                    $selected = ($estado[$fila8] === $mostrar[$fila13]) ? 'selected' : '';
-                    echo "<option value='{$estado[$fila8]}' $selected>{$estado[$fila8]}</option>";
-                  }
-                  ?>
-                </select>
+                <?php
+                $stmt_est = $db->prepare("SELECT $fila8 FROM $tabla6;");
+                $stmt_est->execute();
+                $lista_estados_link = $stmt_est->fetchAll(PDO::FETCH_COLUMN);
+
+                $id_actual_manga = (int)$mostrar[$fila7];
+                $q_links_edit = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Manga = $id_actual_manga ORDER BY Es_Principal DESC, ID ASC");
+                $links_guardados = $q_links_edit ? mysqli_fetch_all($q_links_edit, MYSQLI_ASSOC) : [];
+
+                if (empty($links_guardados)) {
+                  $links_guardados[] = [
+                    'Link' => $mostrar[$fila2] ?? '',
+                    'Estado_Link' => !empty($mostrar[$fila13]) ? $mostrar[$fila13] : 'Activo',
+                    'Es_Principal' => 1
+                  ];
+                }
+                ?>
+
+                <div id="contenedor-links-<?php echo $mostrar[$fila7]; ?>">
+                  <?php foreach ($links_guardados as $index => $item_link): ?>
+                    <div class="row g-2 align-items-center mb-2 fila-link-item">
+                      <!-- Selector de Link Principal -->
+                      <div class="col-auto" title="Marcar como link principal">
+                        <div class="form-check">
+                          <input class="form-check-input radio-principal" type="radio"
+                            name="link_principal"
+                            value="<?php echo $index; ?>"
+                            <?php echo ($item_link['Es_Principal'] == 1) ? 'checked' : ''; ?>>
+                        </div>
+                      </div>
+
+                      <!-- URL -->
+                      <div class="col-md-6">
+                        <input type="url" name="links[]" class="form-control form-control-sm"
+                          placeholder="https://..."
+                          value="<?php echo htmlspecialchars($item_link['Link'], ENT_QUOTES); ?>">
+                      </div>
+
+                      <!-- Estado del Link -->
+                      <div class="col-md-4">
+                        <select name="estados_link[]" class="form-select form-select-sm">
+                          <?php foreach ($lista_estados_link as $est_opcion): ?>
+                            <option value="<?php echo htmlspecialchars($est_opcion, ENT_QUOTES); ?>"
+                              <?php echo ($est_opcion === $item_link['Estado_Link']) ? 'selected' : ''; ?>>
+                              <?php echo htmlspecialchars($est_opcion); ?>
+                            </option>
+                          <?php endforeach; ?>
+                        </select>
+                      </div>
+
+                      <!-- Botón Eliminar Fila -->
+                      <div class="col-auto">
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="eliminarFilaLink(this, '<?php echo $mostrar[$fila7]; ?>')" title="Quitar enlace">
+                          <i class="fas fa-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                  <?php endforeach; ?>
+                </div>
+                <small class="text-muted"><i class="fas fa-info-circle"></i> El círculo azul indica cuál web se abrirá al hacer clic en el título del manga.</small>
               </div>
             </div>
 
@@ -99,6 +149,7 @@
                 <small class="text-muted">Total publicado</small>
               </div>
             </div>
+
             <div class="col-12 mt-3">
               <div class="form-group bg-light p-2 rounded border">
                 <label class="form-label fw-bold text-primary">
@@ -107,11 +158,11 @@
                 <input type="text"
                   name="decimales_extra"
                   class="form-control form-control-sm"
+                  inputmode="decimal"
                   placeholder="Ejemplo: 431.5, 432.2">
-                <small class="text-muted">Si salieron varios decimales antes del ultimo capitulo, anótalos separados por coma.</small>
+                <small class="text-muted">Anota los capítulos intermedios separados por comas. Deben ser mayores al capítulo actual y menores al total nuevo.</small>
               </div>
             </div>
-
 
             <!-- Estado -->
             <div class="col-md-6">
@@ -119,8 +170,7 @@
                 <label class="form-label fw-bold"><?php echo $fila8 ?></label>
                 <select name="fila8" class="form-select" required>
                   <?php
-                  $query = "SELECT * FROM $tabla3;";
-                  $stmt = $db->prepare($query);
+                  $stmt = $db->prepare("SELECT * FROM $tabla3;");
                   $stmt->execute();
                   $estados = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -146,8 +196,7 @@
                 <label class="form-label fw-bold"><?php echo $fila6 ?></label>
                 <select name="fila6" class="form-select" required>
                   <?php
-                  $query = "SELECT * FROM $tabla2;";
-                  $stmt = $db->prepare($query);
+                  $stmt = $db->prepare("SELECT * FROM $tabla2;");
                   $stmt->execute();
                   $estados = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -195,46 +244,33 @@
             <label class="form-check-label ms-2" for="animeCheck-<?php echo $mostrar[$fila7]; ?>">¿Tiene Anime?</label>
           </div>
 
-          <!-- Este div se mostrará solo si el checkbox está marcado -->
+          <!-- Buscador Anime -->
           <div class="col-12 mt-3" id="animeSearchDiv-<?php echo $mostrar[$fila7]; ?>" style="display: <?php echo ($mostrar['Anime'] == "SI") ? 'block' : 'none'; ?>;">
-            <label for="animeList-<?php echo $mostrar[$fila7]; ?>">Buscar Anime:</label>
-
+            <label for="animeInput-<?php echo $mostrar[$fila7]; ?>">Buscar Anime:</label>
             <?php
-            // Escapa el valor de ID_Anime para evitar SQL Injection
             $id_anime = intval($mostrar['ID_Anime']);
-
             if (!empty($id_anime)) {
-              // Si el ID_Anime no está vacío, se muestra el valor directamente
               echo "<input type='text' name='animeid' id='animeInput-{$mostrar[$fila7]}' value='{$mostrar['ID_Anime']}' class='form-control'>";
             } else {
-              // Si no hay un ID_Anime, mostramos un input con datalist para buscar
               echo "<input class='form-control' list='animeList-{$mostrar[$fila7]}' id='animeInput-{$mostrar[$fila7]}' name='animeInput' placeholder='Escribe el nombre del anime...'>";
-
-              // Consulta para obtener los nombres de anime
               $query_list = "SELECT `Nombre` FROM `anime` ORDER BY `Nombre` ASC";
               $result_list = mysqli_query($conexion, $query_list);
 
               if ($result_list) {
                 echo "<datalist id='animeList-{$mostrar[$fila7]}'>";
                 while ($row_list = mysqli_fetch_assoc($result_list)) {
-                  // Usamos htmlspecialchars para prevenir inyecciones XSS
                   echo "<option value='" . htmlspecialchars($row_list['Nombre'], ENT_QUOTES, 'UTF-8') . "'>";
                 }
                 echo "</datalist>";
               } else {
-                // Si no hay resultados, mostrar una opción por defecto
-                echo "<datalist id='animeList-{$mostrar[$fila7]}'>
-                  <option value='No hay anime disponible'>
-                </datalist>";
+                echo "<datalist id='animeList-{$mostrar[$fila7]}'><option value='No hay anime disponible'></datalist>";
               }
             }
             ?>
           </div>
 
-
-
-          <div class="modal-footer border-top">
-            <button type="button" class="btn btn-light" data-dismiss="modal">
+          <div class="modal-footer border-top mt-4">
+            <button type="button" class="btn btn-light" data-dismiss="modal" data-bs-dismiss="modal">
               <i class="fas fa-times me-2"></i>Cerrar
             </button>
             <button type="submit" class="btn btn-primary">
@@ -247,90 +283,103 @@
   </div>
 </div>
 
-<style>
-  .modal-content {
-    border: none;
-  }
-
-  .form-control:focus,
-  .form-select:focus {
-    border-color: #6366f1;
-    box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25);
-  }
-
-  .form-check-input:checked {
-    background-color: #6366f1;
-    border-color: #6366f1;
-  }
-
-  .alert-danger {
-    border-left: 4px solid #dc3545;
-  }
-
-  .bg-gradient-to-r {
-    background: linear-gradient(to right, #7c3aed, #4f46e5);
-  }
-</style>
-
 <script>
   document.getElementById('mi-formulario-<?php echo $mostrar[$fila7]; ?>').addEventListener('submit', function(event) {
     var iframe = document.getElementById('iframeFechas-<?php echo $mostrar[$fila7]; ?>');
     var iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
 
-    // Obtener todos los elementos input en el iframe que contienen fechas
     var fechaInput1 = iframeDocument.querySelector('[id^="date1-"]');
     var fechaInput2 = iframeDocument.querySelector('[id^="date2-"]');
-
 
     var error = document.getElementById('error-<?php echo $mostrar[$fila7]; ?>');
     var errorMensaje = document.getElementById('error-mensaje-<?php echo $mostrar[$fila7]; ?>');
 
-    // Verificar si las fechas son iguales
-    if (fechaInput1.value === fechaInput2.value) {
-      errorMensaje.textContent = 'Las fechas no pueden ser iguales.'; // Mensaje de error
-      error.style.display = 'flex'; // Mostrar el mensaje de error
-      event.preventDefault(); // Evitar el envío del formulario
-      return;
-    } else if (fechaInput1.value < fechaInput2.value) {
-      errorMensaje.textContent = 'La Ultima Fecha no puede ser menor a la Penultima Fecha.'; // Mensaje de error
-      error.style.display = 'flex'; // Mostrar el mensaje de error
-      event.preventDefault(); // Evitar el envío del formulario
-      return;
+    if (fechaInput1 && fechaInput2) {
+      if (fechaInput1.value === fechaInput2.value) {
+        errorMensaje.textContent = 'Las fechas no pueden ser iguales.';
+        error.style.display = 'flex';
+        event.preventDefault();
+        return;
+      } else if (fechaInput1.value < fechaInput2.value) {
+        errorMensaje.textContent = 'La Ultima Fecha no puede ser menor a la Penultima Fecha.';
+        error.style.display = 'flex';
+        event.preventDefault();
+        return;
+      }
+
+      error.style.display = 'none';
+      document.getElementById('fechaActual-<?php echo $mostrar[$fila7]; ?>').value = fechaInput1.value;
+      document.getElementById('fechaDestino-<?php echo $mostrar[$fila7]; ?>').value = fechaInput2.value;
     }
-
-    // Ocultar el mensaje de error si estaba visible
-    error.style.display = 'none';
-
-    // Pasar los valores a los inputs ocultos del formulario
-    document.getElementById('fechaActual-<?php echo $mostrar[$fila7]; ?>').value = fechaInput1.value;
-    document.getElementById('fechaDestino-<?php echo $mostrar[$fila7]; ?>').value = fechaInput2.value;
-
-  });
-
-  function replicarTextoDesdeTextarea(id) {
-    const texto = document.getElementById(`inputarea${id}`).value;
-    document.getElementById(`inputText${id}`).value = texto;
-  }
-
-  function replicarTextoDesdeInput(id) {
-    const texto = document.getElementById(`inputText${id}`).value;
-    document.getElementById(`inputarea${id}`).value = texto;
-  }
-
-  function mostrarDiv(id) {
-    const div = document.getElementById(`formDiv${id}`);
-    div.style.display = div.style.display === 'none' ? 'block' : 'none';
-  }
-
-  document.addEventListener('DOMContentLoaded', function() {
-    const forms = document.querySelectorAll('[id^="mi-formulario-"]');
-    forms.forEach(form => {
-      form.addEventListener('submit', function(e) {
-        const id = this.id.replace('mi-formulario-', '');
-        if (!validarFormulario(id)) {
-          e.preventDefault();
-        }
-      });
-    });
   });
 </script>
+
+<?php if (!defined('ASSETS_MODAL_EDITAR_CARGADOS')): define('ASSETS_MODAL_EDITAR_CARGADOS', true); ?>
+  <style>
+    .modal-content { border: none; }
+    .form-control:focus, .form-select:focus {
+      border-color: #6366f1;
+      box-shadow: 0 0 0 0.25rem rgba(99, 102, 241, 0.25);
+    }
+    .form-check-input:checked {
+      background-color: #6366f1;
+      border-color: #6366f1;
+    }
+    .alert-danger { border-left: 4px solid #dc3545; }
+    .bg-gradient-to-r { background: linear-gradient(to right, #7c3aed, #4f46e5); }
+  </style>
+
+  <script>
+    function replicarTextoDesdeTextarea(id) {
+      const texto = document.getElementById(`inputarea${id}`).value;
+      document.getElementById(`inputText${id}`).value = texto;
+    }
+
+    function replicarTextoDesdeInput(id) {
+      const texto = document.getElementById(`inputText${id}`).value;
+      document.getElementById(`inputarea${id}`).value = texto;
+    }
+
+    function mostrarDiv(id) {
+      const div = document.getElementById(`formDiv${id}`);
+      div.style.display = div.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function agregarFilaLink(idManga) {
+      const contenedor = document.getElementById('contenedor-links-' + idManga);
+      const filas = contenedor.querySelectorAll('.fila-link-item');
+      const nuevoIndice = filas.length;
+
+      const nuevaFila = filas[0].cloneNode(true);
+      nuevaFila.querySelector('input[type="url"]').value = '';
+      const radio = nuevaFila.querySelector('.radio-principal');
+      radio.value = nuevoIndice;
+      radio.checked = false;
+
+      contenedor.appendChild(nuevaFila);
+    }
+
+    function eliminarFilaLink(boton, idManga) {
+      const contenedor = document.getElementById('contenedor-links-' + idManga);
+      const filas = contenedor.querySelectorAll('.fila-link-item');
+
+      if (filas.length <= 1) {
+        filas[0].querySelector('input[type="url"]').value = '';
+        return;
+      }
+
+      const filaActual = boton.closest('.fila-link-item');
+      const eraPrincipal = filaActual.querySelector('.radio-principal').checked;
+      filaActual.remove();
+
+      const filasRestantes = contenedor.querySelectorAll('.fila-link-item');
+      filasRestantes.forEach((fila, idx) => {
+        fila.querySelector('.radio-principal').value = idx;
+      });
+
+      if (eraPrincipal && filasRestantes.length > 0) {
+        filasRestantes[0].querySelector('.radio-principal').checked = true;
+      }
+    }
+  </script>
+<?php endif; ?>

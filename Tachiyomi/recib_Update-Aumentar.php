@@ -16,6 +16,7 @@ $link         = $_REQUEST['link'];
 $fecha_ultima = $_REQUEST['fecha'];
 $fecha_actual = $_REQUEST['fecha_cap'];
 $cantidad     = $_REQUEST['cantidad'];
+$decimales_input = $_REQUEST['decimales_extra'] ?? '';
 
 
 $sql = ("SELECT * FROM $tabla WHERE $fila7='$idRegistros';");
@@ -23,6 +24,21 @@ $sql2 = ("SELECT * FROM $tabla2 where $fila7='$idManga';");
 
 $consulta1    = mysqli_query($conexion, $sql2);
 $consulta      = mysqli_query($conexion, $sql);
+if (!$consulta1 || !$consulta) {
+    echo '<script>Swal.fire({icon:"error", title:"Error al consultar el manga"}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
+$manga_actual = mysqli_fetch_assoc($consulta1);
+if (!$manga_actual) {
+    echo '<script>Swal.fire({icon:"error", title:"Registro no encontrado"}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
+$total_anterior = (float)$manga_actual[$fila4];
+$secuencia_capitulos = generarSecuenciaCapitulos($total_anterior, $total, $decimales_input);
+if ($secuencia_capitulos === null) {
+    echo '<script>Swal.fire({icon:"error", title:"Capítulos decimales inválidos", text:"Usa números separados por comas, mayores al total actual y menores al total nuevo."}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
 
 //Busca el fecha de la ultima actualizacion en mangas
 $sql3 = ("SELECT `$fila11` FROM $tabla where $fila9='$idManga';");
@@ -102,15 +118,6 @@ try {
     $sql = "UPDATE $tabla SET `$fila4` ='" . $total . "',`$fila11` ='" . $fecha_actual . "' WHERE $fila9='" . $idManga . "';";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
-    echo '<script>
-            Swal.fire({
-                icon: "success",
-                title: "Actualizando Capitulos Totales de ' . $nombre . ' en ' . $titulo2 . ' y en ' . $titulo1 . '",
-                confirmButtonText: "OK"
-            }).then(function() {
-                window.location = "' . $link . '";
-            });
-            </script>';
 } catch (PDOException $e) {
     $conn = null;
 }
@@ -161,6 +168,21 @@ if ($fecha_antigua == $fecha_actual) {
         echo "El número $nueva_cantidad no es múltiplo de 5.<br>";
     }
 }
+
+if ($total_anterior < (float)$total && !guardarSecuenciaCapitulos($conexion, $tabla7, $fila9, $idManga, $fila13, $dias, $nueva_fecha, $nombreDiaEspañol, $secuencia_capitulos)) {
+    echo '<script>Swal.fire({icon:"error", title:"Error al guardar capítulos", text:"No se pudo registrar el historial completo."}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
+
+echo '<script>
+        Swal.fire({
+            icon: "success",
+            title: "Actualizando Capitulos Totales de ' . $nombre . ' en ' . $titulo2 . ' y en ' . $titulo1 . '",
+            confirmButtonText: "OK"
+        }).then(function() {
+            window.location = ' . json_encode($link) . ';
+        });
+      </script>';
 
 try {
     $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`);";

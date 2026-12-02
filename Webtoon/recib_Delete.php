@@ -59,7 +59,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     VALUES (?, ?, ?, ?, ?, 'Finalizado', ?, ?, ?, ?, ?, 'webtoon')";
 
             $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("ssiiissssi", $nombre, $link_webtoon, $cap_vistos, $cap_total, $cap_faltantes, $dato6, $estadolink_webtoon, $fecha_actual, $fecha_actual, $idRegistros);
+            $stmt->bind_param("ssdddssssi", $nombre, $link_webtoon, $cap_vistos, $cap_total, $cap_faltantes, $dato6, $estadolink_webtoon, $fecha_actual, $fecha_actual, $idRegistros);
 
             if ($stmt->execute()) {
                 echo "Registro insertado correctamente en finalizados_manga.<br>";

@@ -34,14 +34,14 @@
             <!-- Numeric Inputs Section -->
             <div class="col-md-6">
               <div class="form-floating mb-3">
-                <input class="form-control" id="vistos" name="fila3" type="number" oninput="actualizarValorcapitulos()" required>
+                <input class="form-control" id="vistos" name="fila3" type="number" step="any" oninput="actualizarValorcapitulos()" required>
                 <label for="vistos"><?php echo $fila3 ?></label>
               </div>
             </div>
 
             <div class="col-md-6">
               <div class="form-floating mb-3">
-                <input class="form-control" id="total" name="fila4" type="number" required>
+                <input class="form-control" id="total" name="fila4" type="number" step="any" required>
                 <label for="total"><?php echo $fila4 ?></label>
               </div>
             </div>

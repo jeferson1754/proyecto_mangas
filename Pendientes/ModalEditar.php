@@ -87,7 +87,7 @@
             <div class="col-md-6">
               <div class="form-group">
                 <label class="form-label fw-bold"><?php echo $fila3 ?></label>
-                <input type="number" name="fila3" class="form-control" value="<?php echo $mostrar[$fila3]; ?>">
+                <input type="number" name="fila3" class="form-control" step="any" value="<?php echo $mostrar[$fila3]; ?>">
               </div>
             </div>
 
@@ -95,8 +95,14 @@
             <div class="col-md-6">
               <div class="form-group">
                 <label class="form-label fw-bold"><?php echo $fila4 ?></label>
-                <input type="number" name="fila4" class="form-control" value="<?php echo $mostrar[$fila4]; ?>">
+                <input type="number" name="fila4" class="form-control" step="any" value="<?php echo $mostrar[$fila4]; ?>">
               </div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-bold">Capítulos decimales intermedios</label>
+              <input type="text" name="decimales_extra" class="form-control" inputmode="decimal" placeholder="Ejemplo: 431.5, 432.2">
+              <small class="text-muted">Separados por comas; deben estar entre el total actual y el nuevo total.</small>
             </div>
 
             <!-- Estado -->

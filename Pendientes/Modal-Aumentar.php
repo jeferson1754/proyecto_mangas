@@ -75,6 +75,16 @@
             <small class="text-muted">Puedes usar decimales (ej. 22.30)</small>
           </div>
 
+          <div class="form-group">
+            <label class="font-weight-bold">Capítulos decimales intermedios</label>
+            <input type="text"
+              name="decimales_extra"
+              class="form-control"
+              inputmode="decimal"
+              placeholder="Ejemplo: 22.5, 23.2">
+            <small class="text-muted">Separados por comas; deben estar entre el total actual y el nuevo.</small>
+          </div>
+
           <div class="form-group mb-0">
             <label class="font-weight-bold">Fecha del Episodio</label>
             <div class="input-group">

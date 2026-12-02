@@ -104,7 +104,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         VALUES (?, ?, ?, ?, ?, 'Finalizado', ?, ?, ?, ?, ?, 'Manga')";
 
                 $stmt = $conexion->prepare($sql);
-                $stmt->bind_param("ssiiissssi", $dato1, $dato2, $dato3, $dato4, $dato5, $dato6, $dato13, $dato10, $dato11, $idRegistros);
+                $stmt->bind_param("ssdddssssi", $dato1, $dato2, $dato3, $dato4, $dato5, $dato6, $dato13, $dato10, $dato11, $idRegistros);
 
                 if ($stmt->execute()) {
                     echo "Registro insertado correctamente en finalizados_manga.<br>";
@@ -170,7 +170,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("ssiiissssssss", $dato1, $dato2, $dato3, $dato4, $dato5, $sin_lista, $dato8, $dato10, $dato11, $dato13, $verificado, $dato17, $anime);
+            $stmt->bind_param("ssdddssssssss", $dato1, $dato2, $dato3, $dato4, $dato5, $sin_lista, $dato8, $dato10, $dato11, $dato13, $verificado, $dato17, $anime);
 
             if ($stmt->execute()) {
                 $iden = $conexion->insert_id;

@@ -64,10 +64,21 @@
               <input type="number"
                 name="total"
                 class="form-control border-left-0 text-center font-weight-bold"
+                step="any"
                 min="<?php echo $mostrar[$fila4]; ?>"
                 value="<?php echo $valor; ?>"
                 required>
             </div>
+          </div>
+
+          <div class="form-group">
+            <label class="font-weight-bold">Capítulos decimales intermedios</label>
+            <input type="text"
+              name="decimales_extra"
+              class="form-control"
+              inputmode="decimal"
+              placeholder="Ejemplo: 22.5, 23.2">
+            <small class="text-muted">Separados por comas; deben estar entre el total actual y el nuevo.</small>
           </div>
 
           <div class="form-group mb-0">

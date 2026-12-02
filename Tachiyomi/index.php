@@ -190,15 +190,6 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                                             aria-label="Aprobar">
                                             <i class="fa fa-eye"></i>
                                         </button>
-                                        <!--
-                                        <button type="button"
-                                            class="action-button btn-success"
-                                            data-toggle="modal"
-                                            data-target="#aumentar<?php echo $mostrar[$fila7]; ?>"
-                                            aria-label="Editar">
-                                            <i class="fas fa-plus"></i>
-                                        </button>
-                                        -->
                                         <button type="button"
                                             class="action-button bg-primary"
                                             data-tooltip="Editar"
@@ -219,7 +210,6 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                                 </td>
                             </tr>
                             <?php include('ModalEditar.php'); ?>
-                            <?php include('Modal-Aumentar.php'); ?>
                             <?php include('Modal-Caps.php'); ?>
                             <?php include('ModalDelete.php'); ?>
                         <?php

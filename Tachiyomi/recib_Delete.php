@@ -121,7 +121,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         VALUES (?, ?, ?, ?, ?, 'Finalizado', ?, ?, ?, ?, ?, 'Manga')";
 
                 $stmt = $conexion->prepare($sql);
-                $stmt->bind_param("ssiiissssi", $nombre_manga, $Link_manga, $cap_vistos, $cap_total, $cap_faltantes, $lista_manga, $estadolink_manga, $fecha_cambio1, $fecha_cambio2, $idManga);
+                $stmt->bind_param("ssdddssssi", $nombre_manga, $Link_manga, $cap_vistos, $cap_total, $cap_faltantes, $lista_manga, $estadolink_manga, $fecha_cambio1, $fecha_cambio2, $idManga);
 
                 if ($stmt->execute()) {
                     echo "Registro insertado correctamente en finalizados_manga.<br>";
@@ -176,7 +176,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
             $stmt = $conexion->prepare($sql);
-            $stmt->bind_param("ssiiissssssss", $nombre_manga, $Link_manga, $cap_vistos, $cap_total, $cap_faltantes, $estado_manga, $lista_manga, $estadolink_manga, $fecha_cambio1, $fecha_cambio2, $fecha_hora_actual, $verificado, $anime);
+            $stmt->bind_param("ssdddssssssss", $nombre_manga, $Link_manga, $cap_vistos, $cap_total, $cap_faltantes, $estado_manga, $lista_manga, $estadolink_manga, $fecha_cambio1, $fecha_cambio2, $fecha_hora_actual, $verificado, $anime);
 
             if ($stmt->execute()) {
                 $iden = $conexion->insert_id;

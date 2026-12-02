@@ -108,6 +108,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     class="form-control"
                     name="fila3"
                     value="<?php echo $capv; ?>"
+                    step="any"
                     min="0">
                 </div>
 
@@ -119,6 +120,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     class="form-control"
                     name="fila4"
                     value="<?php echo $capt; ?>"
+                    step="any"
                     min="0">
                 </div>
 

@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         $stmt = $conexion->prepare($sql);
         $stmt->bind_param(
-            "issiiissssss",
+            "issdddssssss",
             $ID_Eliminado,
             $nombre,
             $link,

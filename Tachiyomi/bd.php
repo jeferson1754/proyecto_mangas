@@ -23,6 +23,8 @@ try {
     die("Connection error: " . $exception->getMessage());
 }
 
+include('../funciones.php');
+
 $tabla = "tachiyomi";
 $tabla2 = "manga";
 $tabla3 = "estado";

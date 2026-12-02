@@ -151,7 +151,11 @@ $sizebtn = "sm";
                 <select class="form-select" style="max-width: 200px;" name="dominio">
                     <option value="">Seleccione Dominio:</option>
                     <?php
-                    $query = $conexion->query(" SELECT REPLACE(SUBSTRING_INDEX(SUBSTRING_INDEX(Link, '/', 3), '//', -1), 'www.', '') AS dominio, COUNT(*) AS total FROM $tabla GROUP BY dominio;");
+                    $query = $conexion->query(" SELECT Dominio AS dominio, COUNT(DISTINCT ID_Manga) AS total 
+                    FROM manga_links 
+                    WHERE Dominio != '' 
+                    GROUP BY Dominio 
+                    ORDER BY total DESC;");
                     while ($valores = mysqli_fetch_array($query)) {
                         $valor = htmlspecialchars($valores['dominio'], ENT_QUOTES);
                         $selected = (isset($_GET['dominio']) && $_GET['dominio'] === $valor) ? 'selected' : '';
@@ -191,7 +195,11 @@ $sizebtn = "sm";
             $where = "WHERE Faltantes>0 ORDER BY `$tabla`.`Hora_Cambio` DESC limit 10";
             $link = "";
         } else if (isset($_GET['linkeado'])) {
-            $where = "where $fila2 ='' OR $fila13='Erroneo/Inexistente' OR $fila13='Faltante' $order limit 10";
+            $where = " WHERE manga.ID IN (
+                SELECT ID_Manga FROM manga_links WHERE Estado_Link IN ('Erroneo/Inexistente', 'Faltante') OR Link = ''
+            )$order limit 10";
+
+
             $capi = "1";
             $titulo = "Sin Link";
         } else if (isset($_GET['sin-fechas'])) {
@@ -221,11 +229,11 @@ $sizebtn = "sm";
             $capi = "1";
             $titulo = "Tienen Anime";
         } else if (isset($_GET['tmo'])) {
-            $where = "WHERE Link NOT LIKE '%https://zonatmo.com/%' AND Link != '' AND Estado != 'Finalizado' ORDER BY manga.Fecha_Cambio1 DESC, manga.Hora_Cambio DESC limit 30";
+            $where = "WHERE manga.ID NOT IN (SELECT ID_Manga FROM manga_links WHERE Dominio LIKE '%zonatmo.com%') AND manga.Estado != 'Finalizado' ORDER BY manga.Fecha_Cambio1 DESC, manga.Hora_Cambio DESC limit 30";
             $capi = "1";
             $titulo = "Sin Link TMO";
         } else if (isset($_GET['cantidad-tmo'])) {
-            $where = "WHERE Link LIKE '%https://zonatmo.com/%' AND Link != ''  ORDER BY manga.Cantidad DESC, manga.Fecha_Cambio1 DESC limit 30";
+            $where = "WHERE manga.ID IN (SELECT ID_Manga FROM manga_links WHERE Dominio LIKE '%zonatmo.com%') ORDER BY manga.Cantidad DESC, manga.Fecha_Cambio1 DESC limit 30";
             $capi = "1";
             $titulo = "Cantidad + TMO";
         } else if (isset($_GET['tachiyomi'])) {
@@ -266,7 +274,7 @@ $sizebtn = "sm";
             }
 
             if (!empty($dominio)) {
-                $conditions[] = " $fila2 LIKE '%$dominio%'";
+                $conditions[] = "manga.ID IN (SELECT ID_Manga FROM manga_links WHERE Dominio = '$dominio')";
                 $titulo = "Dominio - " . $dominio;
             } else {
                 $dominio = "";
@@ -387,12 +395,38 @@ $sizebtn = "sm";
                             // 4. OTROS ESTADOS (Existente)
                             $verificado = ($mostrar['verificado'] == 'SI') ? 'green' : 'red';
                             $anime = ($mostrar['Anime'] == 'SI') ? 'orange' : 'white';
+
+                            // Obtener todos los links de este manga ordenados por el principal primero
+                            $q_links = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Manga = '{$mostrar['ID']}' ORDER BY Es_Principal DESC, ID ASC");
+                            $links_manga = mysqli_fetch_all($q_links, MYSQLI_ASSOC);
+
+                            $link_principal = !empty($links_manga) ? $links_manga[0]['Link'] : '#';
+                            $estado_principal = !empty($links_manga) ? $links_manga[0]['Estado_Link'] : 'Sin Link';
                         ?>
                             <tr>
                                 <td class="fw-500">
-                                    <a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila13] ?>" target="_blanck" class="link" style="text-decoration: none;">
-                                        <?php echo $mostrar[$fila1] ?>
+                                    <!-- Link Principal en el Nombre -->
+                                    <a href="<?= htmlspecialchars($link_principal) ?>" title="<?= htmlspecialchars($estado_principal) ?>" target="_blank" class="link" style="text-decoration: none;">
+                                        <?= htmlspecialchars($mostrar[$fila1]) ?>
                                     </a>
+
+                                    <!-- Badges para múltiples webs -->
+                                    <?php if (count($links_manga) > 0): ?>
+                                        <div class="mt-1 d-flex flex-wrap gap-1">
+                                            <?php foreach ($links_manga as $lk):
+                                                $badge_color = ($lk['Estado_Link'] == 'Erroneo/Inexistente') ? 'bg-danger' : (($lk['Es_Principal'] == 1) ? 'bg-primary' : 'bg-secondary');
+                                                // Acortar nombre del dominio (ej: zonatmo.com -> zonatmo)
+                                                $nombre_web = explode('.', $lk['Dominio'])[0];
+                                            ?>
+                                                <a href="<?= htmlspecialchars($lk['Link']) ?>" target="_blank"
+                                                    class="badge <?= $badge_color ?> text-decoration-none"
+                                                    style="font-size: 0.70rem;"
+                                                    title="<?= htmlspecialchars($lk['Link'] . ' (' . $lk['Estado_Link'] . ')') ?>">
+                                                    <i class="fas fa-external-link-alt fa-xs"></i> <?= htmlspecialchars($nombre_web) ?>
+                                                </a>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    <?php endif; ?>
                                 </td>
 
                                 <td class="fw-500"><?php echo $vista_vistos ?></td>

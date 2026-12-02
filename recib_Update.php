@@ -8,429 +8,275 @@ include 'bd.php';
 
 function alerta($alertTitle, $alertText, $alertType, $redireccion)
 {
-
     echo '
- <script>
+    <script>
         Swal.fire({
-            title: "' . $alertTitle . '",
-            text: "' . $alertText . '",
-            html: "' . $alertText . '",
+            title: "' . addslashes($alertTitle) . '",
+            html: "' . addslashes($alertText) . '",
             icon: "' . $alertType . '",
             showCancelButton: false,
             confirmButtonText: "OK",
-            closeOnConfirm: false
+            allowOutsideClick: false
         }).then(function() {
-          ' . $redireccion . '  ; // Redirigir a la página principal
+            ' . $redireccion . ';
         });
     </script>';
 }
 
 $hora_actual = date('H:i:s');
 
-$idRegistros = $_REQUEST['id'];
-$dato1       = $_REQUEST['fila1'];
-$dato2       = $_REQUEST['fila2'];
-$dato3       = $_REQUEST['fila3'];
-$dato4       = $_REQUEST['fila4'];
-$dato8       = $_REQUEST['fila8'];
-$dato6       = $_REQUEST['fila6'];
-$estado      = $_REQUEST['fila13'];
-$link        = $_REQUEST['link'];
-$fecha_nueva = $_REQUEST['fila10'];
-$fecha_ultima = $_REQUEST['fila11'];
-$cantidad    = $_REQUEST['cantidad'];
-$nombre_anime       = $_REQUEST['animeInput'] ?? null;
-$id_tabla_anime       = $_REQUEST['animeid'] ?? null;
-$decimales_input = $_REQUEST['decimales_extra']; // "431.5"
+// 1. Captura y saneamiento de datos básicos
+$idRegistros     = (int)$_REQUEST['id'];
+$dato1           = mysqli_real_escape_string($conexion, $_REQUEST['fila1'] ?? '');
+$dato3           = (float)($_REQUEST['fila3'] ?? 0);
+$dato4           = (float)($_REQUEST['fila4'] ?? 0);
+$dato8           = mysqli_real_escape_string($conexion, $_REQUEST['fila8'] ?? '');
+$dato6           = mysqli_real_escape_string($conexion, $_REQUEST['fila6'] ?? '');
+$link            = $_REQUEST['link'] ?? 'index.php'; // Redirección de retorno (regreso-modal.php)
+$fecha_nueva     = mysqli_real_escape_string($conexion, $_REQUEST['fila10'] ?? '');
+$fecha_ultima    = mysqli_real_escape_string($conexion, $_REQUEST['fila11'] ?? '');
+$cantidad        = (int)($_REQUEST['cantidad'] ?? 0);
+$nombre_anime    = mysqli_real_escape_string($conexion, $_REQUEST['animeInput'] ?? '');
+$id_tabla_anime  = mysqli_real_escape_string($conexion, $_REQUEST['animeid'] ?? '');
+$decimales_input = $_REQUEST['decimales_extra'] ?? '';
 
-$checkbox = $_REQUEST["Anime"] ?? "NO";
-echo ($checkbox === "SI") ? "Anime_Verdadero<br>$checkbox<br>" : "Anime_Falso<br>$checkbox<br>";
-
-// Verificación de Estado del Link
-$estado = empty($dato2) ? "Faltante" : $estado;
-
-
-//Agranda la primera letra de la varible
-$Tabla = ucfirst($tabla);
-
-//Busca el registro en manga
-$sql = ("SELECT * FROM $tabla where $fila7='$idRegistros';");
-$consulta = mysqli_query($conexion, $sql);
-
-// Extraemos la fila como un array asociativo
-if ($fila_manga = mysqli_fetch_assoc($consulta)) {
-    // El valor de vistos está en la columna representada por $fila4
-    $vistos_anteriores_bd = (float)$fila_manga[$fila4];
+if (!is_finite($dato4) || $dato4 < 0) {
+    alerta('Total de capítulos inválido', 'Ingresa un total de capítulos válido.', 'error', "window.location='$link'");
+    die();
 }
 
-//Busca el registro en tachiyomi
-$sql1 = ("SELECT * FROM $tabla4 where $fila9='$idRegistros';");
+if (!is_string($decimales_input)) {
+    alerta('Capítulos decimales inválidos', 'Ingresa los capítulos separados por comas.', 'error', "window.location='$link'");
+    die();
+}
+
+$sql = "SELECT `$fila4` FROM $tabla WHERE `$fila7` = '$idRegistros';";
+$consulta = mysqli_query($conexion, $sql);
+if (!$consulta) {
+    alerta('Error al validar capítulos', 'No se pudo consultar el registro para validar los capítulos.', 'error', "window.location='$link'");
+    die();
+}
+$fila_manga = mysqli_fetch_assoc($consulta);
+if (!$fila_manga) {
+    alerta('Registro no encontrado', 'No se pudo encontrar el manga que intentas editar.', 'error', "window.location='$link'");
+    die();
+}
+$vistos_anteriores_bd = (float)$fila_manga[$fila4];
+
+$secuencia_capitulos = generarSecuenciaCapitulos($vistos_anteriores_bd, $dato4, $decimales_input);
+if ($secuencia_capitulos === null) {
+    alerta('Capítulos decimales inválidos', 'Usa números separados por comas y asegúrate de que cada capítulo intermedio sea mayor al actual y menor al total nuevo.', 'error', "window.location='$link'");
+    die();
+}
+
+$checkbox = (isset($_REQUEST["Anime"]) && $_REQUEST["Anime"] === "SI") ? "SI" : "NO";
+echo ($checkbox === "SI") ? "Anime_Verdadero<br>$checkbox<br>" : "Anime_Falso<br>$checkbox<br>";
+
+// 2. Procesamiento de Múltiples Links (tabla manga_links) + Retrocompatibilidad ($dato2 y $estado)
+$links_post       = $_POST['links'] ?? [];
+$estados_post     = $_POST['estados_link'] ?? [];
+$indice_principal = isset($_POST['link_principal']) ? (int)$_POST['link_principal'] : 0;
+
+$dato2  = ''; // Guardará el Link Principal para las tablas manga y tachiyomi
+$estado = 'Faltante'; // Guardará el Estado del Link Principal
+
+$stmt_del = $db->prepare("DELETE FROM manga_links WHERE ID_Manga = ?");
+$stmt_del->execute([$idRegistros]);
+
+$stmt_ins = $db->prepare("INSERT INTO manga_links (ID_Manga, Link, Dominio, Estado_Link, Es_Principal) VALUES (?, ?, ?, ?, ?)");
+$hay_principal_valido = false;
+
+foreach ($links_post as $idx => $url_raw) {
+    $url_limpia = trim($url_raw);
+    if ($url_limpia === '') {
+        continue;
+    }
+
+    $host = parse_url($url_limpia, PHP_URL_HOST) ?? '';
+    $dominio_limpio = preg_replace('/^www\./', '', strtolower($host));
+
+    $estado_actual = !empty($estados_post[$idx]) ? $estados_post[$idx] : 'Activo';
+    $es_principal  = ($idx === $indice_principal) ? 1 : 0;
+
+    if ($es_principal === 1) {
+        $dato2  = mysqli_real_escape_string($conexion, $url_limpia);
+        $estado = mysqli_real_escape_string($conexion, $estado_actual);
+        $hay_principal_valido = true;
+    }
+
+    $stmt_ins->execute([$idRegistros, $url_limpia, $dominio_limpio, $estado_actual, $es_principal]);
+}
+
+// Si el radio principal apuntaba a un input vacío, asignamos el primer link válido como principal
+if (!$hay_principal_valido) {
+    $stmt_first = $db->prepare("SELECT ID, Link, Estado_Link FROM manga_links WHERE ID_Manga = ? ORDER BY ID ASC LIMIT 1");
+    $stmt_first->execute([$idRegistros]);
+    if ($primero = $stmt_first->fetch(PDO::FETCH_ASSOC)) {
+        $db->prepare("UPDATE manga_links SET Es_Principal = 1 WHERE ID = ?")->execute([$primero['ID']]);
+        $dato2  = mysqli_real_escape_string($conexion, $primero['Link']);
+        $estado = mysqli_real_escape_string($conexion, $primero['Estado_Link']);
+    }
+}
+
+// Verificación final de Estado del Link
+$estado = empty($dato2) ? "Faltante" : $estado;
+
+$Tabla  = ucfirst($tabla);
+$Tabla4 = ucfirst($tabla4);
+
+// Busca el registro en manga
+$sql = "SELECT * FROM $tabla WHERE $fila7='$idRegistros';";
+$consulta = mysqli_query($conexion, $sql);
+
+// Busca el registro en tachiyomi
+$sql1 = "SELECT * FROM $tabla4 WHERE $fila9='$idRegistros';";
 $consulta1 = mysqli_query($conexion, $sql1);
 
-//Busca el fecha de la ultima actualizacion en mangas
-$sql2 = ("SELECT `$fila10` FROM $tabla where $fila7='$idRegistros';");
+// Busca la fecha de la última actualización en mangas
+$sql2 = "SELECT `$fila10` FROM $tabla WHERE $fila7='$idRegistros';";
 $consulta2 = mysqli_query($conexion, $sql2);
 
-//Saca la ultima fecha registrada
+$fecha_antigua = '';
 while ($fila1 = mysqli_fetch_assoc($consulta2)) {
     $fecha_antigua = $fila1[$fila10];
 }
 
-$sql3 = "SELECT COUNT(Lista) as listen FROM `manga` where Lista='$dato6'";
+$sql3 = "SELECT COUNT(Lista) as listen FROM `manga` WHERE Lista='$dato6'";
 $resultado2 = mysqli_query($conexion, $sql3);
-echo $sql3;
-echo "<br>";
-
+$listen = 0;
 while ($fila1 = mysqli_fetch_assoc($resultado2)) {
-    $listen = $fila1['listen'];
+    $listen = (int)$fila1['listen'];
 }
 
-echo $fecha_antigua;
-echo "<br>";
-
-//Une la fecha nueva con la hora actual para hacer la fecha_now
 $fecha_now = date('Y-m-d H:i:s', strtotime($fecha_nueva . ' ' . $hora_actual));
-
-echo $sql;
-echo "<br>";
-echo $sql1;
-echo "<br>";
-echo "Vistos: " . $dato3;
-echo "<br>";
-echo "Visto en BD: " . $vistos_anteriores_bd;
-echo "<br>";
-echo $sql2;
-echo "<br>";
-echo "Fecha Ultimo Capitulo : " . $fecha_ultima;
-echo "<br>";
-echo "Fecha Nuevo Capitulo : " . $fecha_nueva;
-echo "<br>";
-echo $cantidad;
-echo "<br>";
 $nueva_cantidad = $cantidad + 1;
-echo $nueva_cantidad;
-$Tabla = ucfirst($tabla);
-$Tabla4 = ucfirst($tabla4);
-
 $dias = calcularDiferenciaDias($fecha_nueva, $fecha_ultima);
-echo "Dias :" . $dias;
-echo "<br>";
-echo $estado;
-echo "<br>";
-echo "$dato1 existe en $tabla";
-echo "<br>";
 
-if ($nombre_anime != null && $nombre_anime != '') {
+// Resolución de ID Anime
+if (!empty($nombre_anime)) {
     $sql4 = "SELECT id FROM `anime` WHERE Nombre='$nombre_anime'";
     $resultado3 = mysqli_query($conexion, $sql4);
-    echo $sql4 . "<br>";
-
     $id_anime = ($fila = mysqli_fetch_assoc($resultado3)) ? $fila['id'] : 0;
-} else if ($id_tabla_anime != null && $id_tabla_anime != '') {
-
+} elseif (!empty($id_tabla_anime)) {
     $id_anime = $id_tabla_anime;
 } else {
     $id_anime = '';
 }
 
-$nombreDiaEspañol = obtenerDiaSemana($fecha_nueva); // Salida: Miércoles
+$nombreDiaEspañol = obtenerDiaSemana($fecha_nueva);
 
-if ($fecha_antigua == $fecha_nueva) {
-    echo "Las ultimas dos fechas son iguales";
-} else {
-    echo "Las ultimas dos fechas  no son iguales";
-    echo "<br>";
+// Registro en historial (diferencias) por cambio de fecha
+if ($fecha_antigua != $fecha_nueva) {
+    $sql_dif = "INSERT INTO $tabla7 (`$fila9`, `$fila12`, `$titulo4`, `Dia`) 
+                VALUES ('$idRegistros', '$dias', '$fecha_now', '$nombreDiaEspañol')";
+    mysqli_query($conexion, $sql_dif);
 
-    //Hace el ingreso de datos en diferencias
-    try {
-
-        $sql = "INSERT INTO $tabla7 (`$fila9`, `$fila12`,`$titulo4`,`Dia`) VALUES
-        ('" . $idRegistros . "', '" . $dias . "', '" . $fecha_now . "','" . $nombreDiaEspañol . "');";
-        $resultado = mysqli_query($conexion, $sql);
-        echo $sql;
-    } catch (PDOException $e) {
-        echo $e;
-        echo "<br>";
-        echo $sql;
-    }
     if ($nueva_cantidad % 5 == 0) {
-        echo "El número $nueva_cantidad es múltiplo de 5.<br>";
-
-        try {
-            $sql2 = "UPDATE $tabla SET $ver='NO' where $fila7='$idRegistros';";
-            $resultado = mysqli_query($conexion, $sql2);
-            echo $sql2 . "<br>";
-        } catch (PDOException $e) {
-            echo $e;
-            echo "<br>";
-            echo $sql2;
-        }
-    } else {
-        echo "El número $nueva_cantidad no es múltiplo de 5.<br>";
+        $sql_ver = "UPDATE $tabla SET $ver='NO' WHERE $fila7='$idRegistros'";
+        mysqli_query($conexion, $sql_ver);
     }
 }
-echo "<br>";
-
-echo $cantidad;
-echo "<br>";
 
 if ($cantidad <= 0) {
-    echo "igual a cero:" . $cantidad;
-    echo "<br>";
-    //Hace el ingreso de datos en diferencias
-    try {
-
-        $sql = "INSERT INTO $tabla7 (`$fila9`, `$fila12`,`$titulo4`,`Dia`) VALUES
-        ('" . $idRegistros . "', '" . $dias . "', '" . $fecha_now . "','" . $nombreDiaEspañol . "');";
-        $resultado = mysqli_query($conexion, $sql);
-        echo $sql;
-    } catch (PDOException $e) {
-        echo $e;
-        echo "<br>";
-        echo $sql;
-    }
-} else {
-    echo "mayor a cero:" . $cantidad;
+    $sql_dif0 = "INSERT INTO $tabla7 (`$fila9`, `$fila12`, `$titulo4`, `Dia`) 
+                 VALUES ('$idRegistros', '$dias', '$fecha_now', '$nombreDiaEspañol')";
+    mysqli_query($conexion, $sql_dif0);
 }
-echo "<br>";
-echo $dato4 . ">" . $vistos_anteriores_bd;
-echo "<br>";
-if ($dato4 > $vistos_anteriores_bd) { // $vistos_anteriores_bd debe ser el valor de $fila3 antes del update
 
-
-
-    // 1. Contar registros sin número de capítulo para este manga
-    $sql_check_vacios = "SELECT * FROM $tabla7 WHERE $fila9 = '$idRegistros' ORDER BY `Fecha` DESC LIMIT 1;";
-    $res_vacios = mysqli_query($conexion, $sql_check_vacios);
-    $fila_v = mysqli_fetch_assoc($res_vacios);
-    $cantidad_vacios = $fila_v['Numero_Capitulo'];
-
-    echo $cantidad_vacios;
-
-    if ($cantidad_vacios == null) {
-        // CASO A: Tienes registros vacíos. 
-        // Actualizamos el registro más antiguo que esté vacío con el progreso actual.
-        $sql_update_historial = "UPDATE $tabla7 SET Numero_Capitulo = '$dato4', `$titulo4` = '$fecha_now', `Dia` = '$nombreDiaEspañol'
-                                 WHERE $fila9 = '$idRegistros'
-                                 ORDER BY `$titulo4` DESC LIMIT 1";
-
-        echo $sql_update_historial;
-
-        mysqli_query($conexion, $sql_update_historial);
-        echo "Se vinculó el capítulo $dato4 a un registro antiguo vacío.<br>";
-    } else {
-        // CASO B: No hay registros vacíos, calculamos el salto real
-
-        // 1. Convertimos el texto de decimales en un array
-        $extras = !empty($decimales_input) ? array_map('trim', explode(',', $decimales_input)) : [];
-        // Aquí usamos la diferencia entre lo que había y lo que hay ahora
-        $salto = ceil($dato4 - $vistos_anteriores_bd);
-
-        for ($i = 1; $i <= $salto; $i++) {
-            $cap_entero = floor($vistos_anteriores_bd + $i);
-
-            // --- NUEVA LÓGICA DE DETECCIÓN ---
-            // Si el entero actual es 431 y en extras tenemos 431.5, registramos el decimal primero
-            foreach ($extras as $key => $ex) {
-                if (floor((float)$ex) == $cap_entero && (float)$ex < $dato4) {
-                    mysqli_query($conexion, "INSERT INTO $tabla7 (`$fila9`,`$fila12`,  `Numero_Capitulo`, `$titulo4`, `Dia`) 
-                             VALUES ('$idRegistros',  '$dias', '$ex', '$fecha_now', '$nombreDiaEspañol')");
-                    unset($extras[$key]); // Lo quitamos para no duplicar
-                }
-            }
-
-            // Luego registramos el entero o el valor final
-            $cap_final = ($i == $salto) ? $dato4 : $cap_entero;
-
-            mysqli_query($conexion, "INSERT INTO $tabla7 (`$fila9`, `$fila12`,`Numero_Capitulo`, `$titulo4`, `Dia`) 
-                   VALUES ('$idRegistros', '$dias', '$cap_final', '$fecha_now', '$nombreDiaEspañol')");
-        }
-        echo "No se vinculó el capítulo $dato4 a un registro antiguo vacío.<br>";
+// Registro detallado por incremento de capítulos
+if ($dato4 > $vistos_anteriores_bd) {
+    if (!guardarSecuenciaCapitulos($conexion, $tabla7, $fila9, $idRegistros, $fila12, $dias, $fecha_now, $nombreDiaEspañol, $secuencia_capitulos)) {
+        alerta('Error al guardar capítulos', 'No se pudo registrar el historial completo de capítulos.', 'error', "window.location='$link'");
+        die();
     }
 
     // Sincronización de la columna Cantidad
     $sql_sync_cantidad = "UPDATE manga SET Cantidad = (SELECT COUNT(*) FROM $tabla7 WHERE $fila9 = '$idRegistros') WHERE $fila7 = '$idRegistros'";
-    mysqli_query($conexion, $sql_sync_cantidad);
-}
-
-echo "<br>";
-echo $link;
-echo "<br>";
-
-try {
-    // Verificar si el nombre ya existe en la tabla
-    $sql_check = "SELECT COUNT(*) AS count FROM nombres_mangas WHERE `$fila9` = '$idRegistros' AND `Nombre` = '$dato1'";
-    $result_check = mysqli_query($conexion, $sql_check);
-    $row = mysqli_fetch_assoc($result_check);
-
-    if ($row['count'] == 0) { // Si no existe, insertar
-        $sql = "INSERT INTO nombres_mangas (`$fila9`, `Nombre`) VALUES ('$idRegistros', '$dato1')";
-        $resultado = mysqli_query($conexion, $sql);
-        echo "Registro insertado: " . $sql;
-    } else {
-        echo "El nombre ya existe en la tabla.";
+    if (!mysqli_query($conexion, $sql_sync_cantidad)) {
+        alerta('Error al sincronizar historial', 'No se pudo actualizar la cantidad de capítulos registrados.', 'error', "window.location='$link'");
+        die();
     }
-} catch (PDOException $e) {
-    $conn = null;
-    echo "Error: " . $e->getMessage();
 }
 
-if ($dato8 == "Viendo") {
-    // 1. Obtener el total actual de animes pendientes/viendo
-    $sql = " SELECT 
-        (SELECT SUM(CEIL(Faltantes / 50)) FROM manga WHERE Faltantes > 0) +
-        (SELECT SUM(CEIL(Faltantes / 50)) FROM webtoon WHERE Faltantes > 0) 
-    AS total_calculado";
-    $result = mysqli_query($conexion, $sql);
-    $fila = mysqli_fetch_row($result);
-    $total_actual = (int) $fila[0];
+// Guardar nombre alternativo si no existe
+$sql_check = "SELECT COUNT(*) AS count FROM nombres_mangas WHERE `$fila9` = '$idRegistros' AND `Nombre` = '$dato1'";
+$result_check = mysqli_query($conexion, $sql_check);
+$row = mysqli_fetch_assoc($result_check);
+if ($row && $row['count'] == 0) {
+    mysqli_query($conexion, "INSERT INTO nombres_mangas (`$fila9`, `Nombre`) VALUES ('$idRegistros', '$dato1')");
+}
 
-    // 2. Consultar el ÚLTIMO valor insertado en la tabla de historial
-    $stmt_check = $db->prepare("
-        SELECT total_anterior 
-        FROM estadisticas_historial 
-        WHERE categoria = 'mangas' 
-        ORDER BY fecha_actualizacion DESC LIMIT 1
-    ");
+// Estadísticas historial
+if ($dato8 == "Viendo") {
+    $sql_stat = "SELECT 
+        (SELECT COALESCE(SUM(CEIL(Faltantes / 50)), 0) FROM manga WHERE Faltantes > 0) +
+        (SELECT COALESCE(SUM(CEIL(Faltantes / 50)), 0) FROM webtoon WHERE Faltantes > 0) 
+    AS total_calculado";
+    $result_stat = mysqli_query($conexion, $sql_stat);
+    $fila_stat = mysqli_fetch_row($result_stat);
+    $total_actual = (int)$fila_stat[0];
+
+    $stmt_check = $db->prepare("SELECT total_anterior FROM estadisticas_historial WHERE categoria = 'mangas' ORDER BY fecha_actualizacion DESC LIMIT 1");
     $stmt_check->execute();
     $ultimo_registro = $stmt_check->fetchColumn();
 
-    // 3. Insertar una NUEVA FILA solo si el valor cambió o si no hay registros previos
     if ($ultimo_registro === false || $total_actual != $ultimo_registro) {
-        $stmt = $db->prepare("
-            INSERT INTO estadisticas_historial (categoria, total_anterior, fecha_actualizacion)
-            VALUES ('mangas', ?, NOW())
-        ");
+        $stmt = $db->prepare("INSERT INTO estadisticas_historial (categoria, total_anterior, fecha_actualizacion) VALUES ('mangas', ?, NOW())");
         $stmt->execute([$total_actual]);
     }
-} else {
-    echo "El estado no es viendo";
-    echo "<br>";
 }
 
-
-
+// Actualización principal
 if ($listen < 101) {
-    echo "Menor a 100";
+    $sql_upd_manga = "UPDATE $tabla SET 
+        `Nombre`   = '$dato1',
+        `$fila2`   = '$dato2',
+        `$fila3`   = '$dato3',
+        `$fila4`   = '$dato4',
+        `$fila8`   = '$dato8',
+        `$fila6`   = '$dato6',
+        `$fila13`  = '$estado',
+        `$fila10`  = '$fecha_nueva',
+        `$fila11`  = '$fecha_ultima',
+        `Anime`    = '$checkbox',
+        `$fila17`  = NOW(),
+        `ID_Anime` = '$id_anime'
+        WHERE `$fila7` = '$idRegistros'";
 
-    //Hace la actualizacion en mangas
-    try {
-        $sql = "UPDATE $tabla SET 
-    `Nombre` ='" . $dato1 . "',
-    `$fila2` ='" . $dato2 . "',
-    `$fila3` ='" . $dato3 . "',
-    `$fila4` ='" . $dato4 . "',
-    `$fila8` ='" . $dato8 . "',
-    `$fila6` ='" . $dato6 . "',
-    `$fila13`='" . $estado . "',
-    `$fila10`='" . $fecha_nueva . "',
-    `$fila11`='" . $fecha_ultima . "',
-    `Anime`='" . $checkbox . "',
-    `$fila17`=NOW(),
-    `ID_Anime`='" . $id_anime . "'
-    WHERE `$fila7`='" . $idRegistros . "'";
-        $resultado = mysqli_query($conexion, $sql);
-        echo $sql;
-
-
-
-        echo "<br>";
-    } catch (PDOException $e) {
-        echo $e;
-        echo "<br>";
-        echo $sql;
-
-        $alertTitle = '¡Registro No Existe!';
-        $alertText = 'Registro de ' . $dato1 . ' No Existe en  ' . $Tabla . '';
-        $alertType = 'error';
-        $redireccion = "window.location='$link'";
-
-        alerta($alertTitle, $alertText, $alertType, $redireccion);
+    if (!mysqli_query($conexion, $sql_upd_manga)) {
+        alerta('¡Error al Actualizar!', 'No se pudo actualizar ' . $dato1 . ' en ' . $Tabla, 'error', "window.location='$link'");
         die();
     }
 
+    // Actualizar faltantes solo para este registro
+    mysqli_query($conexion, "UPDATE $tabla SET `$fila5` = (`$fila4` - `$fila3`) WHERE `$fila7` = '$idRegistros'");
 
-    //Hace la actualizacion general de faltantes de mangas
-    try {
-        $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`);";
-        $resultado = mysqli_query($conexion, $sql);
-        echo $sql;
-    } catch (PDOException $e) {
-        echo $e;
-        echo "<br>";
-        echo $sql;
-    }
-
-
-
+    // Si también existe en Tachiyomi, sincronizar
     if (mysqli_num_rows($consulta1) > 0) {
-        echo "Existe en $tabla4 y en $tabla";
-        echo "<br>";
+        $sql_upd_tachi = "UPDATE $tabla4 SET 
+            `$fila2`  = '$dato2',
+            `$fila3`  = '$dato3',
+            `$fila4`  = '$dato4',
+            `$fila8`  = '$dato8',
+            `$fila6`  = '$dato6',
+            `$fila13` = '$estado',
+            `$fila10` = '$fecha_nueva'
+            WHERE `$fila9` = '$idRegistros'";
 
-        //Actualiza los datos requeridos en tachiyomi
-        try {
-            $sql = "UPDATE $tabla4 SET 
-        `$fila2` ='" . $dato2 . "',
-        `$fila3` ='" . $dato3 . "',
-        `$fila4` ='" . $dato4 . "',
-        `$fila8` ='" . $dato8 . "',
-        `$fila6` ='" . $dato6 . "',
-        `$fila13`='" . $estado . "',
-        `$fila10`='" . $fecha_nueva . "'
-        WHERE `$fila9`='" . $idRegistros . "';";
-            $resultado = mysqli_query($conexion, $sql);
-            echo $sql;
-        } catch (PDOException $e) {
-            echo $e;
-            echo "<br>";
-            echo $sql;
-
-            $alertTitle = '¡Registro No Existe!';
-            $alertText = 'Registro de ' . $dato1 . ' No Existe en  ' . $Tabla . ' y en ' . $Tabla4 . '';
-            $alertType = 'error';
-            $redireccion = "window.location='$link'";
-
-            alerta($alertTitle, $alertText, $alertType, $redireccion);
+        if (!mysqli_query($conexion, $sql_upd_tachi)) {
+            alerta('¡Error en Tachiyomi!', 'No se pudo actualizar ' . $dato1 . ' en ' . $Tabla4, 'error', "window.location='$link'");
             die();
         }
 
+        mysqli_query($conexion, "UPDATE $tabla4 SET `$fila5` = (`$fila4` - `$fila3`) WHERE `$fila9` = '$idRegistros'");
 
-        //Hace la actualizacion general de faltantes de tachiyomi
-        try {
-            $sql = "UPDATE $tabla4 SET `$fila5`= (`$fila4`-`$fila3`);";
-            $resultado = mysqli_query($conexion, $sql);
-            echo $sql;
-        } catch (PDOException $e) {
-            echo $e;
-            echo "<br>";
-            echo $sql;
-        }
-
-
-        $alertTitle = '¡Registro Actualizado!';
-        $alertText = 'Actualizando ' . $dato1 . ' en ' . $Tabla . ' y en ' . $Tabla4 . '';
-        $alertType = 'success';
-        $redireccion = "window.location='$link'";
-
-        alerta($alertTitle, $alertText, $alertType, $redireccion);
+        alerta('¡Registro Actualizado!', 'Actualizando ' . $dato1 . ' en ' . $Tabla . ' y en ' . $Tabla4, 'success', "window.location='$link'");
         die();
     }
 
-
-    $alertTitle = '¡Registro Actualizado!';
-    $alertText = 'Actualizando ' . $dato1 . ' en ' . $Tabla . '';
-    $alertType = 'success';
-    $redireccion = "window.location='$link'";
-
-    alerta($alertTitle, $alertText, $alertType, $redireccion);
+    alerta('¡Registro Actualizado!', 'Actualizando ' . $dato1 . ' en ' . $Tabla, 'success', "window.location='$link'");
     die();
 } else {
-
-    $alertTitle = '¡Limite Superado!';
-    $alertText = 'El registro de ' . $dato1 . ' supera el limite de la Lista ' . $dato6 . '';
-    $alertType = 'error';
-    $redireccion = "window.location='$link'";
-
-    alerta($alertTitle, $alertText, $alertType, $redireccion);
+    alerta('¡Límite Superado!', 'El registro de ' . $dato1 . ' supera el límite de la Lista ' . $dato6, 'error', "window.location='$link'");
     die();
 }

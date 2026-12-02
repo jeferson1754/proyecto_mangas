@@ -41,9 +41,17 @@ $fecha_ultima = $_REQUEST['fila11'];
 $cantidad    = $_REQUEST['cantidad'];
 $nombre_anime       = $_REQUEST['animeInput'] ?? null;
 $id_tabla_anime       = $_REQUEST['animeid'] ?? null;
+$decimales_input = $_REQUEST['decimales_extra'] ?? '';
 
 $checkbox = $_REQUEST["Anime"] ?? "NO";
 echo ($checkbox === "SI") ? "Anime_Verdadero<br>$checkbox<br>" : "Anime_Falso<br>$checkbox<br>";
+
+if (!is_numeric($dato3) || !is_numeric($dato4) || !is_finite((float)$dato3) || !is_finite((float)$dato4)) {
+    alerta('Capítulos inválidos', 'Ingresa cantidades de capítulos válidas.', 'error', "window.location='$link'");
+    die();
+}
+$dato3 = (float)$dato3;
+$dato4 = (float)$dato4;
 
 // Verificación de Estado del Link
 $estado = empty($dato2) ? "Faltante" : $estado;
@@ -54,6 +62,21 @@ $Tabla = ucfirst($tabla);
 //Busca el registro en manga
 $sql = ("SELECT * FROM $tabla where $fila7='$idRegistros';");
 $consulta = mysqli_query($conexion, $sql);
+if (!$consulta) {
+    alerta('Error al validar capítulos', 'No se pudo consultar el manga pendiente.', 'error', "window.location='$link'");
+    die();
+}
+$manga_actual = mysqli_fetch_assoc($consulta);
+if (!$manga_actual) {
+    alerta('Registro no encontrado', 'No se pudo encontrar el manga pendiente que intentas editar.', 'error', "window.location='$link'");
+    die();
+}
+$vistos_anteriores_bd = (float)$manga_actual[$fila4];
+$secuencia_capitulos = generarSecuenciaCapitulos($vistos_anteriores_bd, $dato4, $decimales_input);
+if ($secuencia_capitulos === null) {
+    alerta('Capítulos decimales inválidos', 'Usa números separados por comas y asegúrate de que cada capítulo intermedio sea mayor al actual y menor al total nuevo.', 'error', "window.location='$link'");
+    die();
+}
 
 //Busca el fecha de la ultima actualizacion en mangas
 $sql2 = ("SELECT `$fila10` FROM $tabla where $fila7='$idRegistros';");
@@ -173,6 +196,13 @@ if ($cantidad <= 0) {
     echo "mayor a cero:" . $cantidad;
 }
 echo "<br>";
+
+if ($dato4 > $vistos_anteriores_bd) {
+    if (!guardarSecuenciaCapitulos($conexion, $tabla7, $fila9, $idRegistros, $fila12, $dias, $fecha_now, $nombreDiaEspañol, $secuencia_capitulos)) {
+        alerta('Error al guardar capítulos', 'No se pudo registrar el historial completo de capítulos.', 'error', "window.location='$link'");
+        die();
+    }
+}
 
 try {
     $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`);";

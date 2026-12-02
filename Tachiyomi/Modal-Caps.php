@@ -55,6 +55,7 @@
                   id="episodesWatched<?php echo $mostrar[$fila7]; ?>"
                   name="vistos"
                   class="form-control text-center fw-bold fs-5"
+                  step="any"
                   min="1"
                   value="1"
                   max="<?php echo $mostrar[$fila5]; ?>"
