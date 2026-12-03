@@ -2,6 +2,7 @@
 
 require 'bd.php';
 include 'upa.php';
+$estilos_badges_dominios = obtenerConfiguracionBadgeDominios($db);
 $fecha_actual = date('Y-m-d');
 $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
 
@@ -404,6 +405,15 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                             $q_links = mysqli_query($conexion, "SELECT * FROM manga_links WHERE ID_Registro = '{$mostrar['ID']}' AND Modulo = 'manga' ORDER BY Es_Principal DESC, ID ASC");
                             $links_manga = mysqli_fetch_all($q_links, MYSQLI_ASSOC);
 
+                            if (empty($links_manga) && !empty($mostrar[$fila2])) {
+                                $links_manga[] = [
+                                    'Link' => $mostrar[$fila2],
+                                    'Dominio' => '',
+                                    'Estado_Link' => $mostrar[$fila13],
+                                    'Es_Principal' => 1
+                                ];
+                            }
+
                             $link_principal = !empty($links_manga) ? $links_manga[0]['Link'] : '#';
                             $estado_principal = !empty($links_manga) ? $links_manga[0]['Estado_Link'] : 'Sin Link';
                         ?>
@@ -423,15 +433,20 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                                                 if ($es_principal) {
                                                     $principal_mostrado = true;
                                                 }
-                                                $badge_color = ($lk['Estado_Link'] == 'Erroneo/Inexistente') ? 'bg-danger' : ($es_principal ? 'bg-primary' : 'bg-secondary');
-                                                // Acortar nombre del dominio (ej: zonatmo.com -> zonatmo)
-                                                $nombre_web = explode('.', $lk['Dominio'])[0];
+                                                $dominio_link = normalizarDominioBadge($lk['Dominio'] ?? '');
+                                                if ($dominio_link === '') {
+                                                    $dominio_link = normalizarDominioBadge($lk['Link'] ?? '');
+                                                }
+                                                if ($dominio_link === '') {
+                                                    continue;
+                                                }
+                                                $estilo_link = estiloBadgeDominio($dominio_link, $estilos_badges_dominios);
                                             ?>
                                                 <a href="<?= htmlspecialchars($lk['Link']) ?>" target="mangaLink"
-                                                    class="badge <?= $badge_color ?> text-decoration-none"
-                                                    style="font-size: 0.70rem;"
+                                                    class="badge text-decoration-none"
+                                                    style="font-size: 0.70rem; background-color: <?= htmlspecialchars($estilo_link['fondo'], ENT_QUOTES, 'UTF-8') ?>; color: <?= htmlspecialchars($estilo_link['texto'], ENT_QUOTES, 'UTF-8') ?>;"
                                                     title="<?= htmlspecialchars($lk['Link'] . ' (' . $lk['Estado_Link'] . ')') ?>">
-                                                    <i class="fas fa-external-link-alt fa-xs"></i> <?= htmlspecialchars($nombre_web) ?>
+                                                    <i class="fas fa-external-link-alt fa-xs"></i> <?= htmlspecialchars($estilo_link['etiqueta'], ENT_QUOTES, 'UTF-8') ?>
                                                 </a>
                                             <?php endforeach; ?>
                                         </div>

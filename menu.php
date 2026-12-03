@@ -45,6 +45,9 @@
                 <li class="nav-item active"> <a class="nav-link" href="/Manga/Finalizados/">Finalizados</a> </li>
             </ul>
             <ul class="navbar-nav mr-auto">
+                <li class="nav-item active"> <a class="nav-link" href="/Manga/gestion-dominios.php">Dominios</a> </li>
+            </ul>
+            <ul class="navbar-nav mr-auto">
                 <li class="nav-item active dropdown">
                     <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                         Calificaciones

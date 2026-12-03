@@ -1,6 +1,8 @@
 <?php
 
 require 'bd.php';
+require '../funciones.php';
+$estilos_badges_dominios = obtenerConfiguracionBadgeDominios($db);
 
 ?>
 <!DOCTYPE html>
@@ -54,9 +56,20 @@ require 'bd.php';
                         //echo $sql1;
 
                         while ($mostrar = mysqli_fetch_array($result)) {
+                            $dominio_finalizado = normalizarDominioBadge($mostrar[$fila2]);
+                            $estilo_finalizado = $dominio_finalizado !== ''
+                               ? estiloBadgeDominio($dominio_finalizado, $estilos_badges_dominios)
+                               : null;
                         ?>
                             <tr>
-                                <td class="fw-500"><a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila13] ?>" target="_blanck" class="link" style="text-decoration: none;"><?php echo $mostrar[$fila1] ?></a></td>
+                               <td class="fw-500">
+                                   <a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila13] ?>" target="_blanck" class="link" style="text-decoration: none;"><?php echo $mostrar[$fila1] ?></a>
+                                   <?php if ($estilo_finalizado !== null): ?>
+                                       <span class="badge ms-1" style="background-color: <?= htmlspecialchars($estilo_finalizado['fondo'], ENT_QUOTES, 'UTF-8') ?>; color: <?= htmlspecialchars($estilo_finalizado['texto'], ENT_QUOTES, 'UTF-8') ?>;">
+                                           <?= htmlspecialchars($estilo_finalizado['etiqueta'], ENT_QUOTES, 'UTF-8') ?>
+                                       </span>
+                                   <?php endif; ?>
+                               </td>
                                 <td class="fw-500"><?php echo $mostrar[$fila3] ?></td>
                                 <td class="fw-500"><?php echo $mostrar[$fila4] ?></td>
                                 <td class="fw-500"><?php echo $mostrar[$fila5] ?></td>

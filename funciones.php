@@ -153,3 +153,133 @@ function sincronizarLinkPrincipalModulo($db, $idRegistro, $modulo, $link, $estad
     );
     $stmt->execute([$idRegistro, $modulo, $link, $dominio, $estado]);
 }
+
+function normalizarDominioBadge($valor)
+{
+    $valor = trim((string)$valor);
+    if ($valor === '') {
+        return '';
+    }
+
+    $host = parse_url($valor, PHP_URL_HOST);
+    if (!$host) {
+        $host = parse_url('//' . ltrim($valor, '/'), PHP_URL_HOST);
+    }
+    if (!$host) {
+        return '';
+    }
+
+    return rtrim(preg_replace('/^www\./i', '', strtolower($host)), '.');
+}
+
+function coloresPredeterminadosBadgeDominios()
+{
+    return [
+        'zonatmo.com' => ['fondo' => '#3357FF', 'texto' => '#ffffff'],
+        'dragontranslation.net' => ['fondo' => '#b81414', 'texto' => '#ffffff'],
+        'es.novelcool.com' => ['fondo' => '#ff7b0a', 'texto' => '#212529'],
+        'mangaplus.shueisha.co.jp' => ['fondo' => '#5d0914', 'texto' => '#ffffff'],
+        'manhwa-latino.com' => ['fondo' => '#ffc107', 'texto' => '#212529'],
+        'webtoons.com' => ['fondo' => '#00dc64', 'texto' => '#212529']
+    ];
+}
+
+function textoPredeterminadoBadgeDominio($dominio)
+{
+    $partes = explode('.', $dominio);
+    return $partes[0] !== '' ? $partes[0] : $dominio;
+}
+
+function colorPredeterminadoBadgeDominio($dominio)
+{
+    $hash = hash('sha256', $dominio);
+    $hue = (hexdec(substr($hash, 0, 6)) % 360) / 60;
+    $saturacion = 0.65;
+    $luminosidad = 0.38;
+    $croma = (1 - abs(2 * $luminosidad - 1)) * $saturacion;
+    $x = $croma * (1 - abs(fmod($hue, 2) - 1));
+
+    if ($hue < 1) {
+        $rgb = [$croma, $x, 0];
+    } elseif ($hue < 2) {
+        $rgb = [$x, $croma, 0];
+    } elseif ($hue < 3) {
+        $rgb = [0, $croma, $x];
+    } elseif ($hue < 4) {
+        $rgb = [0, $x, $croma];
+    } elseif ($hue < 5) {
+        $rgb = [$x, 0, $croma];
+    } else {
+        $rgb = [$croma, 0, $x];
+    }
+
+    $ajuste = $luminosidad - ($croma / 2);
+    return sprintf(
+        '#%02X%02X%02X',
+        (int)round(($rgb[0] + $ajuste) * 255),
+        (int)round(($rgb[1] + $ajuste) * 255),
+        (int)round(($rgb[2] + $ajuste) * 255)
+    );
+}
+
+function obtenerConfiguracionBadgeDominios($db)
+{
+    $configuracion = coloresPredeterminadosBadgeDominios();
+    $existencia = $db->query(
+        "SELECT COUNT(*) FROM information_schema.tables
+         WHERE table_schema = DATABASE() AND table_name = 'manga_domain_badges'"
+    );
+    if ((int)$existencia->fetchColumn() === 0) {
+        return $configuracion;
+    }
+
+    $existeTextoBadge = $db->query(
+        "SELECT COUNT(*) FROM information_schema.columns
+         WHERE table_schema = DATABASE()
+           AND table_name = 'manga_domain_badges'
+           AND column_name = 'Texto_Badge'"
+    );
+    $tieneTextoBadge = (int)$existeTextoBadge->fetchColumn() > 0;
+    $columnas = 'Dominio, Color_Fondo, Color_Texto';
+    if ($tieneTextoBadge) {
+        $columnas .= ', Texto_Badge';
+    }
+
+    $consulta = $db->query("SELECT $columnas FROM manga_domain_badges");
+    foreach ($consulta->fetchAll(PDO::FETCH_ASSOC) as $fila) {
+        $dominio = normalizarDominioBadge($fila['Dominio']);
+        if ($dominio !== ''
+            && preg_match('/^#[0-9a-f]{6}$/i', $fila['Color_Fondo'])
+            && preg_match('/^#[0-9a-f]{6}$/i', $fila['Color_Texto'])) {
+            $etiqueta = $tieneTextoBadge ? trim($fila['Texto_Badge']) : '';
+            $configuracion[$dominio] = [
+                'fondo' => $fila['Color_Fondo'],
+                'texto' => $fila['Color_Texto'],
+                'etiqueta' => $etiqueta !== '' ? $etiqueta : textoPredeterminadoBadgeDominio($dominio)
+            ];
+        }
+    }
+
+    return $configuracion;
+}
+
+function estiloBadgeDominio($dominio, $configuracion)
+{
+    $dominio = normalizarDominioBadge($dominio);
+    if ($dominio === '') {
+        return ['fondo' => '#6c757d', 'texto' => '#ffffff', 'etiqueta' => ''];
+    }
+    if (isset($configuracion[$dominio])) {
+        $estilo = $configuracion[$dominio];
+        if (!isset($estilo['etiqueta']) || trim($estilo['etiqueta']) === '') {
+            $estilo['etiqueta'] = textoPredeterminadoBadgeDominio($dominio);
+        }
+        return $estilo;
+    }
+
+    return [
+        'fondo' => colorPredeterminadoBadgeDominio($dominio),
+        'texto' => '#ffffff',
+        'etiqueta' => textoPredeterminadoBadgeDominio($dominio)
+    ];
+}

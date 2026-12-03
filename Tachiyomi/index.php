@@ -1,8 +1,10 @@
 <?php
 
 require 'bd.php';
+$estilos_badges_dominios = obtenerConfiguracionBadgeDominios($db);
 $fecha_actual = date('Y-m-d');
 $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
+
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -175,6 +177,14 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                         if (!$stmt_faltantes) {
                             die('No se pudo preparar el cálculo de capítulos faltantes.');
                         }
+                        $stmt_link_principal = $conexion->prepare(
+                            "SELECT Link, Dominio, Estado_Link FROM manga_links
+                             WHERE ID_Registro = ? AND Modulo = 'manga' AND Es_Principal = 1
+                             ORDER BY ID ASC LIMIT 1"
+                        );
+                        if (!$stmt_link_principal) {
+                            die('No se pudo preparar la consulta del enlace principal.');
+                        }
 
                         //echo $sql1;
                         while ($mostrar = mysqli_fetch_array($result)) {
@@ -202,10 +212,38 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                             $vista_faltantes = floor($vista_faltantes) == $vista_faltantes
                                 ? (string)(int)$vista_faltantes
                                 : number_format($vista_faltantes, 2, '.', '');
+
+                            $stmt_link_principal->bind_param("i", $id_manga);
+                            if (!$stmt_link_principal->execute()) {
+                                die('No se pudo consultar el enlace principal.');
+                            }
+                            $enlace_principal = $stmt_link_principal->get_result()->fetch_assoc();
+                            $link_principal = $enlace_principal['Link'] ?? $mostrar[$fila2];
+                            $estado_principal = $enlace_principal['Estado_Link'] ?? $mostrar[$fila10];
+                            $dominio_principal = trim((string)($enlace_principal['Dominio'] ?? ''));
+                            if ($dominio_principal === '') {
+                                $dominio_principal = parse_url($link_principal, PHP_URL_HOST) ?: '';
+                            }
+                            $dominio_principal = normalizarDominioBadge($dominio_principal);
+                            $estilo_badge = $dominio_principal !== ''
+                                ? estiloBadgeDominio($dominio_principal, $estilos_badges_dominios)
+                                : null;
                         ?>
                             <tr>
                                 <td class="fw-500"><?php echo $mostrar[$fila7] ?></td>
-                                <td><a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila10] ?>" target="_blanck" style="text-decoration: none;"><?php echo $mostrar[$fila1] ?></a></td>
+                                <td>
+                                    <a href="<?= htmlspecialchars($link_principal, ENT_QUOTES, 'UTF-8') ?>"
+                                        title="<?= htmlspecialchars($estado_principal, ENT_QUOTES, 'UTF-8') ?>"
+                                        target="mangaLink" style="text-decoration: none;">
+                                        <?= htmlspecialchars($mostrar[$fila1], ENT_QUOTES, 'UTF-8') ?>
+                                    </a>
+                                    <?php if ($estilo_badge !== null): ?>
+                                        <span class="badge ms-1"
+                                            style="background-color: <?= $estilo_badge['fondo'] ?>; color: <?= $estilo_badge['texto'] ?>;">
+                                            <?= htmlspecialchars($estilo_badge['etiqueta'], ENT_QUOTES, 'UTF-8') ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="fw-500"><?php echo $vista_vistos; ?></td>
                                 <td class="fw-500"><?php echo $vista_totales; ?></td>
                                 <td class="text-center align-middle">
@@ -253,6 +291,7 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                         <?php
                         }
                         $stmt_faltantes->close();
+                        $stmt_link_principal->close();
                         ?>
                     </tbody>
                 </table>
