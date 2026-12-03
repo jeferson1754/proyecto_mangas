@@ -55,14 +55,14 @@
                   id="episodesWatched<?php echo $mostrar[$fila7]; ?>"
                   name="vistos"
                   class="form-control text-center fw-bold fs-5"
-                  step="any"
-                  min="1"
+                  step="0.01"
+                  min="0.01"
                   value="1"
                   max="<?php echo $mostrar[$fila5]; ?>"
                   required>
               </div>
               <div id="vistosError<?php echo $mostrar[$fila7]; ?>" class="invalid-feedback">
-                Por favor ingrese un número válido de episodios
+                Ingrese una cantidad mayor que 0 y no superior a los episodios disponibles (por ejemplo, 0.10 o 0.50).
               </div>
             </div>
           </div>

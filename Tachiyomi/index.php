@@ -169,16 +169,54 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                         $sql1 = "SELECT * FROM $tabla $where";
 
                         $result = mysqli_query($conexion, $sql1);
+                        $stmt_faltantes = $conexion->prepare(
+                            "SELECT COUNT(*) AS total FROM diferencias WHERE ID_Manga = ? AND Numero_Capitulo > ?"
+                        );
+                        if (!$stmt_faltantes) {
+                            die('No se pudo preparar el cálculo de capítulos faltantes.');
+                        }
+
                         //echo $sql1;
                         while ($mostrar = mysqli_fetch_array($result)) {
                             $name2 = $mostrar[$fila1];
+                            $id_manga = (int)$mostrar[$fila9];
+                            $cap_visto = (float)$mostrar[$fila3];
+                            $stmt_faltantes->bind_param("id", $id_manga, $cap_visto);
+                            if (!$stmt_faltantes->execute()) {
+                                die('No se pudieron consultar los capítulos faltantes.');
+                            }
+                            $datos_faltantes = $stmt_faltantes->get_result()->fetch_assoc();
+                            $conteo_registros = (float)$datos_faltantes['total'];
+                            $resta_matematica = (float)$mostrar[$fila5];
+                            $faltantes_reales = max($conteo_registros, $resta_matematica);
+
+                            $vista_vistos = (float)$mostrar[$fila3];
+                            $vista_totales = (float)$mostrar[$fila4];
+                            $vista_faltantes = (float)$faltantes_reales;
+                            $vista_vistos = floor($vista_vistos) == $vista_vistos
+                                ? (string)(int)$vista_vistos
+                                : number_format($vista_vistos, 2, '.', '');
+                            $vista_totales = floor($vista_totales) == $vista_totales
+                                ? (string)(int)$vista_totales
+                                : number_format($vista_totales, 2, '.', '');
+                            $vista_faltantes = floor($vista_faltantes) == $vista_faltantes
+                                ? (string)(int)$vista_faltantes
+                                : number_format($vista_faltantes, 2, '.', '');
                         ?>
                             <tr>
                                 <td class="fw-500"><?php echo $mostrar[$fila7] ?></td>
                                 <td><a href="<?php echo $mostrar[$fila2] ?>" title="<?php echo $mostrar[$fila10] ?>" target="_blanck" style="text-decoration: none;"><?php echo $mostrar[$fila1] ?></a></td>
-                                <td class="fw-500"><?php echo $mostrar[$fila3] ?></td>
-                                <td class="fw-500"><?php echo $mostrar[$fila4] ?></td>
-                                <td class="fw-500"><?php echo $mostrar[$fila5] ?></td>
+                                <td class="fw-500"><?php echo $vista_vistos; ?></td>
+                                <td class="fw-500"><?php echo $vista_totales; ?></td>
+                                <td class="text-center align-middle">
+                                    <span class="fw-500"><?php echo $vista_faltantes; ?></span>
+                                    <?php if (floor($faltantes_reales) != $faltantes_reales): ?>
+                                        <i class="fas fa-puzzle-piece text-info ms-1"
+                                            style="font-size: 0.85rem;"
+                                            data-bs-toggle="tooltip"
+                                            title="Este manga tiene capítulos fraccionados"></i>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?php echo $mostrar[$fila6] ?></td>
                                 <td><?php echo $mostrar[$fila11] ?></td>
                                 <td data-label="Acciones">
@@ -214,6 +252,7 @@ $fecha_futura = date('Y-m-d', strtotime($fecha_actual . ' +1 day'));
                             <?php include('ModalDelete.php'); ?>
                         <?php
                         }
+                        $stmt_faltantes->close();
                         ?>
                     </tbody>
                 </table>

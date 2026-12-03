@@ -12,14 +12,59 @@ $caps        = $_REQUEST['capitulos'];
 $id_manga    = $_REQUEST['id_manga'];
 $link        = $_REQUEST['link'];
 
+if (
+    !is_numeric($vistos) ||
+    !preg_match('/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/D', (string)$vistos) ||
+    (float)$vistos <= 0
+) {
+    echo '<script>
+        Swal.fire({
+            icon: "error",
+            title: "Cantidad de episodios no válida",
+            text: "Ingrese una cantidad mayor que 0 con hasta 2 decimales, como 0.10 o 0.50."
+        }).then(function() {
+            window.location = ' . json_encode($link) . ';
+        });
+    </script>';
+    exit;
+}
 
-$sql  = ("SELECT * FROM $tabla WHERE '$fila3' > '$fila4' and $fila7='$idRegistros';");
-$sql1 = ("SELECT (`$fila4`-`$fila3`) FROM `$tabla` where $fila7='$idRegistros';");
+$vistos = (float)$vistos;
+$caps = (float)$caps;
+
+$sql  = ("SELECT * FROM $tabla WHERE `$fila3` < `$fila4` and `$fila7`='$idRegistros';");
+$sql1 = ("SELECT (`$fila4`-`$fila3`) FROM `$tabla` where `$fila7`='$idRegistros';");
+$sql2 = ("SELECT (`$fila4`-`$fila3`) FROM `$tabla2` where `$fila7`='$id_manga';");
 
 $emision      = mysqli_query($conexion, $sql);
 $validar      = mysqli_query($conexion, $sql1);
+$validar_manga = mysqli_query($conexion, $sql2);
+if (!$emision || mysqli_num_rows($emision) === 0) {
+    echo '<script>
+        Swal.fire({icon: "error", title: "No quedan capítulos disponibles para marcar."})
+            .then(function() { window.location = ' . json_encode($link) . '; });
+    </script>';
+    exit;
+}
+if (!$validar || !$validar_manga) {
+    echo '<script>
+        Swal.fire({icon: "error", title: "No se pudieron validar los capítulos."})
+            .then(function() { window.location = ' . json_encode($link) . '; });
+    </script>';
+    exit;
+}
+
+$manga_restantes = mysqli_fetch_array($validar_manga);
+if (!$manga_restantes) {
+    echo '<script>
+        Swal.fire({icon: "error", title: "No se encontró el manga asociado."})
+            .then(function() { window.location = ' . json_encode($link) . '; });
+    </script>';
+    exit;
+}
 
 while ($rows = mysqli_fetch_array($validar)) {
+    $disponibles = min((float)$rows[0], (float)$manga_restantes[0]);
 
     echo $idRegistros;
     echo "<br>";
@@ -37,15 +82,15 @@ while ($rows = mysqli_fetch_array($validar)) {
     echo "<br>";
 
 
-    if ($vistos <= $rows[0]) {
-        echo "capitulos permitidos: " . $rows[0] . "<br>";
+    if ($vistos <= $disponibles) {
+        echo "capitulos permitidos: " . $disponibles . "<br>";
         echo "Esta bien  ";
         echo "<br>";
         echo "" . $rows[0] . "<=" . $vistos . "";
         echo "<br>";
         try {
 
-            $sql = "UPDATE $tabla SET `$fila3` ='" . $caps . "'+'" . $vistos . "' WHERE $fila7='" . $idRegistros . "' AND '$fila3' > '$fila4';";
+            $sql = "UPDATE $tabla SET `$fila3` ='" . $caps . "'+'" . $vistos . "' WHERE `$fila7`='" . $idRegistros . "' AND `$fila3` < `$fila4`;";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
             echo "<br>";
@@ -63,7 +108,7 @@ while ($rows = mysqli_fetch_array($validar)) {
         }
 
         try {
-            $sql = "UPDATE $tabla2 SET `$fila3` ='" . $caps . "'+'" . $vistos . "' WHERE $fila7='" . $id_manga . "' AND '$fila3' > '$fila4';";
+            $sql = "UPDATE $tabla2 SET `$fila3` ='" . $caps . "'+'" . $vistos . "' WHERE `$fila7`='" . $id_manga . "' AND `$fila3` < `$fila4`;";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
         } catch (PDOException $e) {
@@ -73,7 +118,7 @@ while ($rows = mysqli_fetch_array($validar)) {
          echo "<br>";
 
         try {
-            $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`);";
+            $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='" . $id_manga . "';";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
         } catch (PDOException $e) {
@@ -86,7 +131,7 @@ while ($rows = mysqli_fetch_array($validar)) {
          echo "<br>";
 
         try {
-            $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`);";
+            $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='" . $idRegistros . "';";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
         } catch (PDOException $e) {
@@ -105,14 +150,14 @@ while ($rows = mysqli_fetch_array($validar)) {
              window.location = "' . $link . '";
         });
         </script>';
-        echo "capitulos permitidos: " . $rows[0] . "<br>";
-        echo "" . $rows[0] . "<=" . $vistos . "";
+        echo "capitulos permitidos: " . $disponibles . "<br>";
+        echo "" . $disponibles . "<=" . $vistos . "";
         echo "<br>";
         echo "los capitulos vistos superan el total";
         echo "<br>";
         try {
 
-            $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`);";
+            $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='" . $idRegistros . "';";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
         } catch (PDOException $e) {
@@ -125,7 +170,7 @@ while ($rows = mysqli_fetch_array($validar)) {
         echo "<br>";
 
         try {
-            $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`)";
+            $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='" . $id_manga . "';";
             $resultado = mysqli_query($conexion, $sql);
             echo $sql;
         } catch (PDOException $e) {

@@ -54,7 +54,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $idRegistros = $_REQUEST['id'];
     $idManga     = $_REQUEST['id_manga'];
     $nombre = $_REQUEST['name'];
-    $capitulos_faltantes = $_REQUEST['faltantes'];
     $lista       = $_REQUEST['lista'];
     $link = $_REQUEST['link'];
 
@@ -72,6 +71,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         $cap_vistos = $mostrar['Capitulos Vistos'];
         $cap_total = $mostrar['Capitulos Totales'];
         $cap_faltantes = $mostrar['Faltantes'];
+        $capitulos_faltantes = (float)$cap_faltantes;
         $estado_manga = $mostrar['Estado'];
         $lista_manga = $mostrar['Lista'];
         $estadolink_manga = $mostrar['Estado_Link'];
@@ -114,7 +114,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
         }
     } else if (isset($_POST['Finalizados'])) {
 
-        if ($capitulos_faltantes == 0) {
+        if ($capitulos_faltantes <= 0) {
             // Si no hay capítulos faltantes, mueve la manga a la tabla de finalizados
             try {
                 $sql = "INSERT INTO `finalizados_manga` (`Nombre`, `Link`, `Capitulos Vistos`, `Capitulos Totales`, `Faltantes`, `Estado`, `Lista`, `Estado_Link`, `Fecha_Cambio1`, `Fecha_Cambio2`, `ID_Eliminado`, `Modulo`) 

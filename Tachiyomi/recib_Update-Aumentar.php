@@ -185,7 +185,7 @@ echo '<script>
       </script>';
 
 try {
-    $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`);";
+    $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='$idManga';";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
 } catch (PDOException $e) {
@@ -198,7 +198,7 @@ try {
 echo "<br>";
 
 try {
-    $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`)";
+    $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='$idRegistros'";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
 } catch (PDOException $e) {

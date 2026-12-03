@@ -16,7 +16,6 @@ $estado      = $_REQUEST['fila10'];
 $link        = $_REQUEST['link'];
 $id_manga    = $_REQUEST['id_manga'];
 
-
 //Verificacion de Estado del Link
 if($dato2 == ""){
     $estado = "Faltante";
@@ -112,7 +111,7 @@ echo "<br>";
 
 //Hace la actualizacion general de faltantes de mangas
 try {
-    $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`);";
+    $sql = "UPDATE $tabla SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='$idRegistros';";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
 } catch (PDOException $e) {
@@ -125,7 +124,7 @@ echo "<br>";
 
 //Hace la actualizacion general de faltantes de tachiyomi
 try {
-    $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`);";
+    $sql = "UPDATE $tabla2 SET `$fila5`= (`$fila4`-`$fila3`) WHERE `$fila7`='$id_manga';";
     $resultado = mysqli_query($conexion, $sql);
     echo $sql;
 } catch (PDOException $e) {
