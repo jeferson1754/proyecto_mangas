@@ -519,15 +519,21 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                             </tr>
 
                         <?php
-                            include('Modal-Caps.php');
-                            include('Modal-Aumentar.php');
-                            include('ModalEditar.php');
-                            include('ModalDelete.php');
                         } // Fin del while
                         ?>
                     </tbody>
                 </table>
             </div>
+            <?php
+            // Renderizar los modales FUERA de la tabla HTML para que el navegador no rompa los <form>
+            mysqli_data_seek($result, 0); // Reiniciar el puntero de la consulta
+            while ($mostrar = mysqli_fetch_array($result)) {
+                include('Modal-Caps.php');
+                include('Modal-Aumentar.php');
+                include('ModalEditar.php');
+                include('ModalDelete.php');
+            }
+            ?>
         </div>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
