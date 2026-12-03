@@ -355,7 +355,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                                 <td class="fw-500">
                                     <a href="<?= htmlspecialchars($link_principal, ENT_QUOTES, 'UTF-8') ?>"
                                         title="<?= htmlspecialchars($estado_link_principal, ENT_QUOTES, 'UTF-8') ?>"
-                                        target="_blank" rel="noopener noreferrer" class="link" style="text-decoration: none;">
+                                        target="mangaLink" class="link" style="text-decoration: none;">
                                         <?= htmlspecialchars($mostrar[$fila1], ENT_QUOTES, 'UTF-8') ?>
                                     </a>
                                     <?php if (count($links_pendiente) > 0): ?>
@@ -376,7 +376,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                                                     : ($es_principal ? 'bg-primary' : 'bg-secondary');
                                             ?>
                                                 <a href="<?= htmlspecialchars($link_item['Link'], ENT_QUOTES, 'UTF-8') ?>"
-                                                    target="_blank" rel="noopener noreferrer"
+                                                    target="mangaLink"
                                                     class="badge <?= $badge_color ?> text-decoration-none"
                                                     style="font-size: 0.70rem;"
                                                     title="<?= htmlspecialchars($link_item['Link'] . ' (' . $link_item['Estado_Link'] . ')', ENT_QUOTES, 'UTF-8') ?>">

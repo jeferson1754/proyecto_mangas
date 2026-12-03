@@ -410,7 +410,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                             <tr>
                                 <td class="fw-500">
                                     <!-- Link Principal en el Nombre -->
-                                    <a href="<?= htmlspecialchars($link_principal) ?>" title="<?= htmlspecialchars($estado_principal) ?>" target="_blank" class="link" style="text-decoration: none;">
+                                    <a href="<?= htmlspecialchars($link_principal) ?>" title="<?= htmlspecialchars($estado_principal) ?>" target="mangaLink" class="link" style="text-decoration: none;">
                                         <?= htmlspecialchars($mostrar[$fila1]) ?>
                                     </a>
 
@@ -427,7 +427,7 @@ if (!is_string($busqueda_manga_form) || strtolower($busqueda_manga_form) === 'ar
                                                 // Acortar nombre del dominio (ej: zonatmo.com -> zonatmo)
                                                 $nombre_web = explode('.', $lk['Dominio'])[0];
                                             ?>
-                                                <a href="<?= htmlspecialchars($lk['Link']) ?>" target="_blank"
+                                                <a href="<?= htmlspecialchars($lk['Link']) ?>" target="mangaLink"
                                                     class="badge <?= $badge_color ?> text-decoration-none"
                                                     style="font-size: 0.70rem;"
                                                     title="<?= htmlspecialchars($lk['Link'] . ' (' . $lk['Estado_Link'] . ')') ?>">
