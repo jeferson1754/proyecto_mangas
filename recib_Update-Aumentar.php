@@ -9,12 +9,13 @@ include 'bd.php';
 $hora_actual = date('H:i:s');
 $idRegistros  = $_REQUEST['id'];
 $nombre       = $_REQUEST['nombre'];
-$total        = (float)$_REQUEST['total'];
-$caps         = (float)$_REQUEST['capitulos'];
+$total        = $_REQUEST['total'];
+$caps         = $_REQUEST['capitulos'];
 $link         = $_REQUEST['link'];
 $fecha_ultima = $_REQUEST['fecha'];
 $fecha_actual = $_REQUEST['fecha_cap'];
 $cantidad     = (int)$_REQUEST['cantidad'];
+$decimales_input = $_REQUEST['decimales_extra'] ?? '';
 
 //Agranda la primera letra de la varible
 $Tabla = ucfirst($tabla);
@@ -25,6 +26,21 @@ $sql2 = ("SELECT * FROM $tabla4 where $fila9='$idRegistros';");
 
 $consulta1    = mysqli_query($conexion, $sql2);
 $consulta      = mysqli_query($conexion, $sql);
+if (!$consulta) {
+    echo '<script>Swal.fire({icon:"error", title:"Error al consultar el manga"}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
+$manga_actual = mysqli_fetch_assoc($consulta);
+if (!$manga_actual) {
+    echo '<script>Swal.fire({icon:"error", title:"Registro no encontrado"}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
+$total_anterior = (float)$manga_actual[$fila4];
+$secuencia_capitulos = generarSecuenciaCapitulos($total_anterior, $total, $decimales_input);
+if ($secuencia_capitulos === null) {
+    echo '<script>Swal.fire({icon:"error", title:"Capítulos decimales inválidos", text:"Usa números separados por comas, mayores al total actual y menores al total nuevo."}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+    die();
+}
 
 //Busca el fecha de la ultima actualizacion en mangas
 $sql3 = ("SELECT `$fila10` FROM $tabla where $fila7='$idRegistros';");
@@ -33,6 +49,19 @@ $consulta2 = mysqli_query($conexion, $sql3);
 //Saca la ultima fecha registrada
 while ($fila1 = mysqli_fetch_assoc($consulta2)) {
     $fecha_antigua = $fila1[$fila10];
+}
+$stmt_fecha_historial = $conexion->prepare(
+    "SELECT Fecha FROM $tabla7 WHERE `$fila9` = ? ORDER BY Fecha DESC, ID DESC LIMIT 1"
+);
+if ($stmt_fecha_historial) {
+    $stmt_fecha_historial->bind_param("i", $idRegistros);
+    if ($stmt_fecha_historial->execute()) {
+        $resultado_fecha_historial = $stmt_fecha_historial->get_result()->fetch_assoc();
+        if ($resultado_fecha_historial && !empty($resultado_fecha_historial['Fecha'])) {
+            $fecha_antigua = $resultado_fecha_historial['Fecha'];
+        }
+    }
+    $stmt_fecha_historial->close();
 }
 
 $nombreDiaEspañol = obtenerDiaSemana($fecha_actual);
@@ -76,7 +105,7 @@ echo "<br>";
 
 
 
-$dias = calcularDiferenciaDias($fecha_actual, $fecha_ultima);
+$dias = calcularDiferenciaDias($fecha_actual, $fecha_antigua);
 
 echo "Dias :" . $dias;
 echo "<br>";
@@ -109,16 +138,9 @@ if ($fecha_antigua == $fecha_actual && $capitulo_repetido) {
     echo "Insertando en diferencias (Nueva fecha o nuevo capítulo decimal en el mismo día).";
     echo "<br>";
 
-    // Hace el ingreso de datos en diferencias (Tu código original intacto)
-    try {
-        $sql_historial = "INSERT INTO $tabla7 (`$fila9`, `$fila12`, `Numero_Capitulo`, `$titulo4`, `Dia`) 
-                             VALUES ('$idRegistros', '$dias', '$total', '$nueva_fecha', '$nombreDiaEspañol')";
-        mysqli_query($conexion, $sql_historial);
-        echo $sql_historial . "<br>";
-    } catch (PDOException $e) {
-        echo $e;
-        echo "<br>";
-        echo $sql_historial;
+    if (!guardarSecuenciaCapitulos($conexion, $tabla7, $fila9, $idRegistros, $fila12, $dias, $nueva_fecha, $nombreDiaEspañol, $secuencia_capitulos)) {
+        echo '<script>Swal.fire({icon:"error", title:"Error al guardar capítulos", text:"No se pudo registrar el historial completo."}).then(function(){window.location=' . json_encode($link) . ';});</script>';
+        die();
     }
 
     // Sistema de validación de múltiplos de 5 (Tu código original intacto)

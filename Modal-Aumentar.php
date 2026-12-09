@@ -1,6 +1,8 @@
+<!-- Modal para Incrementar Episodios -->
 <div class="modal fade" id="aumentar<?php echo $mostrar[$fila7]; ?>" tabindex="-1" role="dialog" aria-labelledby="episodeIncrementModal" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered" role="document">
     <div class="modal-content shadow-lg border-0">
+      <!-- Header -->
       <div class="modal-header bg-gradient-primary border-0">
         <div class="d-flex align-items-center">
           <i class="fas fa-plus-circle text-white mr-2 fa-lg"></i>
@@ -11,9 +13,9 @@
         </button>
       </div>
 
+      <!-- Body -->
       <form method="POST" action="recib_Update-Aumentar.php">
-        <?php
-        include('regreso-modal.php');
+        <?php include('regreso-modal.php');
 
         // Convertimos a float para limpiar decimales innecesarios en la vista
         $total_actual = (float)$mostrar[$fila4];
@@ -25,7 +27,7 @@
 
         <input type="hidden" name="id" value="<?php echo $mostrar[$fila7]; ?>">
         <input type="hidden" name="nombre" value="<?php echo $mostrar[$fila1]; ?>">
-        <input type="hidden" name="capitulos" value="<?php echo $vistos_actual; ?>">
+        <input type="hidden" name="capitulos" value="<?php echo $mostrar[$fila3]; ?>">
         <input type="hidden" name="fecha" value="<?php echo $mostrar[$fila10]; ?>">
         <input type="hidden" name="cantidad" value="<?php echo $mostrar[$titulo3]; ?>">
 
@@ -40,7 +42,7 @@
               <div class="card border-0 bg-light">
                 <div class="card-body">
                   <h6 class="text-muted mb-2">Episodios Vistos</h6>
-                  <h3 class="mb-0 font-weight-bold"><?php echo $vistos_actual; ?></h3>
+                  <h3 class="mb-0 font-weight-bold"><?php echo $mostrar[$fila3]; ?></h3>
                 </div>
               </div>
             </div>
@@ -48,7 +50,7 @@
               <div class="card border-0 bg-light">
                 <div class="card-body">
                   <h6 class="text-muted mb-2">Total Episodios</h6>
-                  <h3 class="mb-0 font-weight-bold"><?php echo $total_actual; ?></h3>
+                  <h3 class="mb-0 font-weight-bold"><?php echo $mostrar[$fila4]; ?></h3>
                 </div>
               </div>
             </div>
@@ -73,6 +75,16 @@
             <small class="text-muted">Puedes usar decimales (ej. 22.30)</small>
           </div>
 
+          <div class="form-group">
+            <label class="font-weight-bold">Capítulos decimales intermedios</label>
+            <input type="text"
+              name="decimales_extra"
+              class="form-control"
+              inputmode="decimal"
+              placeholder="Ejemplo: 22.5, 23.2">
+            <small class="text-muted">Separados por comas; deben estar entre el total actual y el nuevo.</small>
+          </div>
+
           <div class="form-group mb-0">
             <label class="font-weight-bold">Fecha del Episodio</label>
             <div class="input-group">
@@ -91,6 +103,7 @@
           </div>
         </div>
 
+        <!-- Footer -->
         <div class="modal-footer border-top-0">
           <button type="button" class="btn btn-light font-weight-bold px-4" data-dismiss="modal">
             Cancelar

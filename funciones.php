@@ -2,11 +2,29 @@
 
 function calcularDiferenciaDias($fecha_nueva, $fecha_ultima)
 {
-    $fechaInicio = new DateTime($fecha_nueva);
-    $fechaFin = new DateTime($fecha_ultima);
-    $diferencia = $fechaInicio->diff($fechaFin);
+    $normalizarFecha = function ($fecha) {
+        $fecha = trim((string)$fecha);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T].*)?$/', $fecha, $partes)) {
+            return null;
+        }
 
-    return $diferencia->days;
+        $anio = (int)$partes[1];
+        $mes = (int)$partes[2];
+        $dia = (int)$partes[3];
+        if ($anio < 1 || !checkdate($mes, $dia, $anio)) {
+            return null;
+        }
+
+        return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $anio, $mes, $dia));
+    };
+
+    $fechaInicio = $normalizarFecha($fecha_nueva);
+    $fechaFin = $normalizarFecha($fecha_ultima);
+    if ($fechaInicio === null || $fechaFin === null) {
+        return 0;
+    }
+
+    return $fechaInicio->diff($fechaFin)->days;
 }
 
 function obtenerDiaSemana($fecha) {

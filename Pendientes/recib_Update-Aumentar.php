@@ -48,6 +48,19 @@ $consulta2 = mysqli_query($conexion, $sql3);
 while ($fila1 = mysqli_fetch_assoc($consulta2)) {
     $fecha_antigua = $fila1[$fila10];
 }
+$stmt_fecha_historial = $conexion->prepare(
+    "SELECT Fecha FROM $tabla7 WHERE `$fila9` = ? ORDER BY Fecha DESC, ID DESC LIMIT 1"
+);
+if ($stmt_fecha_historial) {
+    $stmt_fecha_historial->bind_param("i", $idRegistros);
+    if ($stmt_fecha_historial->execute()) {
+        $resultado_fecha_historial = $stmt_fecha_historial->get_result()->fetch_assoc();
+        if ($resultado_fecha_historial && !empty($resultado_fecha_historial['Fecha'])) {
+            $fecha_antigua = $resultado_fecha_historial['Fecha'];
+        }
+    }
+    $stmt_fecha_historial->close();
+}
 
 $nombreDiaEspañol = obtenerDiaSemana($fecha_actual);
 
@@ -88,7 +101,7 @@ echo "<br>";
 
 //Hacer la resta de dias
 
-$dias = calcularDiferenciaDias($fecha_actual, $fecha_ultima);
+$dias = calcularDiferenciaDias($fecha_actual, $fecha_antigua);
 
 echo "Dias :" . $dias;
 echo "<br>";
