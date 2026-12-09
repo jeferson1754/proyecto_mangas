@@ -1,7 +1,6 @@
 <?php
 
 require 'bd.php';
-require '../funciones.php';
 $estilos_badges_dominios = obtenerConfiguracionBadgeDominios($db);
 
 ?>

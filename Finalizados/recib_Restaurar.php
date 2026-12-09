@@ -27,9 +27,23 @@ function alerta($alertTitle, $alertText, $alertType, $redireccion)
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $idRegistros      = $_REQUEST['id'];
-    $modulo      = $_REQUEST['modulo'];
+    $modulo      = trim((string)$_REQUEST['modulo']);
     $ID_Eliminado         = $_REQUEST['id_manga'];
     $verif = "NO";
+
+    $modulos_restaurables = [
+        'Manga' => ['tabla' => 'manga', 'modulo_link' => 'manga'],
+        'manga' => ['tabla' => 'manga', 'modulo_link' => 'manga'],
+        'Pendientes' => ['tabla' => 'pendientes_manga', 'modulo_link' => 'pendiente'],
+        'pendientes_manga' => ['tabla' => 'pendientes_manga', 'modulo_link' => 'pendiente'],
+        'webtoon' => ['tabla' => 'webtoon', 'modulo_link' => null]
+    ];
+    if (!isset($modulos_restaurables[$modulo])) {
+        alerta('Módulo inválido', 'No se reconoce el módulo de origen del registro.', 'error', "window.location='index.php'");
+        die();
+    }
+    $tabla_destino = $modulos_restaurables[$modulo]['tabla'];
+    $modulo_link = $modulos_restaurables[$modulo]['modulo_link'];
 
     $sql = "SELECT * FROM $tabla WHERE $fila7 = ?";
     $consulta = $conexion->prepare($sql);
@@ -53,7 +67,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 
     try {
-        $sql = "INSERT INTO `$modulo`(`ID`, 
+        $sql = "INSERT INTO `$tabla_destino`(`ID`,
         `Nombre`, 
         `Link`, 
         `Capitulos Vistos`, 
@@ -86,8 +100,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         if ($stmt->execute()) {
             $iden = $conexion->insert_id;
-            $modulo_links = $modulo == "Manga" ? "manga" : "pendiente";
-            sincronizarLinkPrincipalModulo($db, $ID_Eliminado, $modulo_links, $link, $estdo_link);
+            if ($modulo_link !== null) {
+                sincronizarLinkPrincipalModulo($db, $ID_Eliminado, $modulo_link, $link, $estdo_link);
+            }
             echo "Registro recuperado correctamente .<br>";
         } else {
             echo "Error al insertar: " . $stmt->error . "<br>";
@@ -106,12 +121,12 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $stmt_delete->execute();
 
 
-    if ($modulo == "Manga") {
+    if ($tabla_destino === 'manga') {
 
         //Hace una actualizacion general de las cantidad de diferencias
         $update_cantidad = ("UPDATE manga SET Cantidad = ( SELECT COUNT(*) AS cantidad_productos FROM diferencias WHERE manga.ID = diferencias.ID_Manga);");
         $result_cantidad = mysqli_query($conexion, $update_cantidad);
-    } else {
+    } elseif ($tabla_destino === 'pendientes_manga') {
 
         //Hace una actualizacion general de las cantidad de diferencias pendientes
         $update_cantidad = ("UPDATE pendientes_manga SET Cantidad = ( SELECT COUNT(*) AS cantidad_productos FROM diferencias_pendientes WHERE pendientes_manga.ID = diferencias_pendientes.ID_Pendientes);");
@@ -119,7 +134,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     $alertTitle = '¡Manga Recuperado!';
-    $alertText = 'Recuperando ' . $nombre . ' a ' . ucfirst($modulo) . '';
+    $alertText = 'Recuperando ' . $nombre . ' a ' . ucfirst($tabla_destino) . '';
     $alertType = 'success';
     $redireccion = "window.location='../'";
 
