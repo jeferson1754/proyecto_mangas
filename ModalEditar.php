@@ -255,8 +255,8 @@ foreach ($links_guardados as $index => $link_guardado) {
               <span id="error-mensaje-<?php echo $id_actual_manga; ?>"></span>
             </div>
 
-            <input type="hidden" name="fila10" id="fechaActual-<?php echo $id_actual_manga; ?>">
-            <input type="hidden" name="fila11" id="fechaDestino-<?php echo $id_actual_manga; ?>">
+            <input type="hidden" name="fila10" id="fechaActual-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($mostrar[$fila10], ENT_QUOTES, 'UTF-8'); ?>">
+            <input type="hidden" name="fila11" id="fechaDestino-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($mostrar[$fila11], ENT_QUOTES, 'UTF-8'); ?>">
           </div>
 
           <!-- Anime Switch -->
@@ -402,6 +402,20 @@ foreach ($links_guardados as $index => $link_guardado) {
     document.addEventListener('DOMContentLoaded', function() {
       // Validación de fechas en todos los formularios de edición
       document.querySelectorAll('.form-editar-manga').forEach(function(form) {
+        const id = form.id.replace('mi-formulario-', '');
+        const iframe = document.getElementById('iframeFechas-' + id);
+        if (iframe) {
+          iframe.addEventListener('load', function() {
+            const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
+            const fechaInput1 = iframeDocument.querySelector('[id^="date1-"]');
+            const fechaInput2 = iframeDocument.querySelector('[id^="date2-"]');
+            if (fechaInput1 && fechaInput2) {
+              document.getElementById('fechaActual-' + id).value = fechaInput1.value;
+              document.getElementById('fechaDestino-' + id).value = fechaInput2.value;
+            }
+          });
+        }
+
         form.addEventListener('submit', function(event) {
           const id = this.id.replace('mi-formulario-', '');
           const iframe = document.getElementById('iframeFechas-' + id);
@@ -415,6 +429,13 @@ foreach ($links_guardados as $index => $link_guardado) {
           const errorMensaje = document.getElementById('error-mensaje-' + id);
 
           if (fechaInput1 && fechaInput2) {
+            if (!fechaInput1.value || !fechaInput2.value) {
+              errorMensaje.textContent = 'Las fechas deben estar completas.';
+              error.style.display = 'flex';
+              event.preventDefault();
+              return;
+            }
+
             if (fechaInput1.value === fechaInput2.value) {
               errorMensaje.textContent = 'Las fechas no pueden ser iguales.';
               error.style.display = 'flex';
@@ -430,6 +451,10 @@ foreach ($links_guardados as $index => $link_guardado) {
             error.style.display = 'none';
             document.getElementById('fechaActual-' + id).value = fechaInput1.value;
             document.getElementById('fechaDestino-' + id).value = fechaInput2.value;
+          } else {
+            errorMensaje.textContent = 'No se pudieron cargar las fechas. Intenta nuevamente.';
+            error.style.display = 'flex';
+            event.preventDefault();
           }
         });
       });

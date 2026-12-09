@@ -45,6 +45,15 @@ if (!is_finite($dato4) || $dato4 < 0) {
     die();
 }
 
+$fecha_nueva_normalizada = normalizarFechaFormulario($fecha_nueva);
+$fecha_ultima_normalizada = normalizarFechaFormulario($fecha_ultima);
+if ($fecha_nueva_normalizada === null || $fecha_ultima_normalizada === null) {
+    alerta('Fechas inválidas', 'Las fechas deben estar completas y tener un formato válido.', 'error', "window.location='$link'");
+    die();
+}
+$fecha_nueva = $fecha_nueva_normalizada;
+$fecha_ultima = $fecha_ultima_normalizada;
+
 if (!is_string($decimales_input)) {
     alerta('Capítulos decimales inválidos', 'Ingresa los capítulos separados por comas.', 'error', "window.location='$link'");
     die();

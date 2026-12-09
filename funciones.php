@@ -27,6 +27,28 @@ function calcularDiferenciaDias($fecha_nueva, $fecha_ultima)
     return $fechaInicio->diff($fechaFin)->days;
 }
 
+function normalizarFechaFormulario($fecha)
+{
+    $fecha = trim((string)$fecha);
+    if (preg_match('/^(\d{4})[-\/](\d{2})[-\/](\d{2})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/', $fecha, $partes)) {
+        $anio = (int)$partes[1];
+        $mes = (int)$partes[2];
+        $dia = (int)$partes[3];
+    } elseif (preg_match('/^(\d{2})[-\/](\d{2})[-\/](\d{4})(?:[ T]\d{2}:\d{2}(?::\d{2})?)?$/', $fecha, $partes)) {
+        $dia = (int)$partes[1];
+        $mes = (int)$partes[2];
+        $anio = (int)$partes[3];
+    } else {
+        return null;
+    }
+
+    if ($anio < 1 || !checkdate($mes, $dia, $anio)) {
+        return null;
+    }
+
+    return sprintf('%04d-%02d-%02d', $anio, $mes, $dia);
+}
+
 function obtenerDiaSemana($fecha) {
     // Convierte la fecha a timestamp
     $timestamp = strtotime(str_replace('-', '/', $fecha));

@@ -46,6 +46,15 @@ $decimales_input = $_REQUEST['decimales_extra'] ?? '';
 $checkbox = $_REQUEST["Anime"] ?? "NO";
 echo ($checkbox === "SI") ? "Anime_Verdadero<br>$checkbox<br>" : "Anime_Falso<br>$checkbox<br>";
 
+$fecha_nueva_normalizada = normalizarFechaFormulario($fecha_nueva);
+$fecha_ultima_normalizada = normalizarFechaFormulario($fecha_ultima);
+if ($fecha_nueva_normalizada === null || $fecha_ultima_normalizada === null) {
+    alerta('Fechas inválidas', 'Las fechas deben estar completas y tener un formato válido.', 'error', "window.location='$link'");
+    die();
+}
+$fecha_nueva = $fecha_nueva_normalizada;
+$fecha_ultima = $fecha_ultima_normalizada;
+
 if (!is_numeric($dato3) || !is_numeric($dato4) || !is_finite((float)$dato3) || !is_finite((float)$dato4)) {
     alerta('Capítulos inválidos', 'Ingresa cantidades de capítulos válidas.', 'error', "window.location='$link'");
     die();

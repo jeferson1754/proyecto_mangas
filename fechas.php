@@ -99,6 +99,7 @@
         $variable = urldecode($_GET['variable']);
         //echo "La variable recibida es: " . $variable;
     }
+    $variable = (int)$variable;
     $sql1 = "SELECT * FROM `manga` WHERE ID='$variable' ORDER BY `manga`.`Fecha_Cambio1` DESC limit 1";
 
     $result = mysqli_query($conexion, $sql1);
@@ -112,7 +113,7 @@
         <div class="form-group">
             <!-- Input para la fecha actual -->
             <label for="date1-<?php echo $mostrar['ID']; ?>" class="col-form-label">Fecha de Ultima Actualizacion:</label><br>
-            <input type="date" id="date1-<?php echo $mostrar['ID']; ?>" style="width:50%" value="<?php echo $mostrar["Fecha_Cambio1"]; ?>" class="inline-input form-control">
+            <input type="date" id="date1-<?php echo $mostrar['ID']; ?>" style="width:50%" value="<?php echo htmlspecialchars($mostrar["Fecha_Cambio1"], ENT_QUOTES, 'UTF-8'); ?>" class="inline-input form-control" required>
 
             <button type="button" class="inline-boton boton cambiar-fecha" data-id="<?php echo $mostrar['ID']; ?>">
                 <span class="circle1"></span>
@@ -127,7 +128,7 @@
         <!-- Input para la fecha de destino -->
         <div class="form-group">
             <label for="date2-<?php echo $mostrar['ID']; ?>" class="col-form-label">Fecha de Penultimo Capitulo:</label>
-            <input type="date" id="date2-<?php echo $mostrar['ID']; ?>" value="<?php echo $mostrar["Fecha_Cambio2"]; ?>" class="form-control">
+            <input type="date" id="date2-<?php echo $mostrar['ID']; ?>" value="<?php echo htmlspecialchars($mostrar["Fecha_Cambio2"], ENT_QUOTES, 'UTF-8'); ?>" class="form-control" required>
         </div>
     <?php
     }
