@@ -45,13 +45,25 @@ if (!is_finite($dato4) || $dato4 < 0) {
     die();
 }
 
-$fecha_nueva_normalizada = normalizarFechaFormulario($fecha_nueva);
+$fecha_nueva_normalizada  = normalizarFechaFormulario($fecha_nueva);
 $fecha_ultima_normalizada = normalizarFechaFormulario($fecha_ultima);
-if ($fecha_nueva_normalizada === null || $fecha_ultima_normalizada === null) {
-    alerta('Fechas inválidas', 'Las fechas deben estar completas y tener un formato válido.', 'error', "window.location='$link'");
+
+if (
+    $fecha_nueva_normalizada === null ||
+    $fecha_ultima_normalizada === null ||
+    strpos($fecha_nueva_normalizada, '0000') === 0 ||
+    strpos($fecha_ultima_normalizada, '0000') === 0
+) {
+    alerta('Fechas inválidas o vacías', 'Debes completar ambas fechas con un formato válido (no se permite 0000-00-00).', 'error', "window.location='$link'");
     die();
 }
-$fecha_nueva = $fecha_nueva_normalizada;
+
+if ($fecha_nueva_normalizada <= $fecha_ultima_normalizada) {
+    alerta('Rango de fechas incorrecto', 'La fecha de última actualización debe ser mayor a la fecha del penúltimo capítulo.', 'error', "window.location='$link'");
+    die();
+}
+
+$fecha_nueva  = $fecha_nueva_normalizada;
 $fecha_ultima = $fecha_ultima_normalizada;
 
 if (!is_string($decimales_input)) {

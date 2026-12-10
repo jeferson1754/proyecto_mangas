@@ -240,9 +240,10 @@ foreach ($links_guardados as $index => $link_guardado) {
           </div>
 
           <!-- Fechas Frame -->
+          <!-- Fechas Frame -->
           <div class="mt-4">
             <iframe id="iframeFechas-<?php echo $id_actual_manga; ?>"
-              src="fechas.php?variable=<?php echo urlencode($id_actual_manga); ?>"
+              src="fechas.php?variable=<?php echo urlencode($id_actual_manga); ?>&v=<?php echo time(); ?>"
               class="w-100 rounded"
               style="height: 200px;"
               frameborder="0">
@@ -255,8 +256,12 @@ foreach ($links_guardados as $index => $link_guardado) {
               <span id="error-mensaje-<?php echo $id_actual_manga; ?>"></span>
             </div>
 
-            <input type="hidden" name="fila10" id="fechaActual-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($mostrar[$fila10], ENT_QUOTES, 'UTF-8'); ?>">
-            <input type="hidden" name="fila11" id="fechaDestino-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($mostrar[$fila11], ENT_QUOTES, 'UTF-8'); ?>">
+            <?php
+            $val_f10 = (!empty($mostrar[$fila10]) && strpos($mostrar[$fila10], '0000-00-00') === false) ? $mostrar[$fila10] : '';
+            $val_f11 = (!empty($mostrar[$fila11]) && strpos($mostrar[$fila11], '0000-00-00') === false) ? $mostrar[$fila11] : '';
+            ?>
+            <input type="hidden" form="mi-formulario-<?php echo $id_actual_manga; ?>" name="fila10" id="fechaActual-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($val_f10, ENT_QUOTES, 'UTF-8'); ?>">
+            <input type="hidden" form="mi-formulario-<?php echo $id_actual_manga; ?>" name="fila11" id="fechaDestino-<?php echo $id_actual_manga; ?>" value="<?php echo htmlspecialchars($val_f11, ENT_QUOTES, 'UTF-8'); ?>">
           </div>
 
           <!-- Anime Switch -->
@@ -357,7 +362,7 @@ foreach ($links_guardados as $index => $link_guardado) {
 
       // Usamos la clase .input-link-url en lugar de input[type="url"]
       nuevaFila.querySelector('.input-link-url').value = '';
-      
+
       const radio = nuevaFila.querySelector('.radio-principal');
       radio.checked = false;
 
@@ -399,68 +404,90 @@ foreach ($links_guardados as $index => $link_guardado) {
       }
     }
 
-    document.addEventListener('DOMContentLoaded', function() {
+    function inicializarModalesEditarManga() {
+      const sincronizarDesdeIframe = function(iframe, id) {
+        const iframeDocument = iframe.contentDocument || (iframe.contentWindow ? iframe.contentWindow.document : null);
+        if (!iframeDocument) return;
+        const fechaInput1 = iframeDocument.getElementById('date1-' + id) || iframeDocument.querySelector('[id^="date1-"]');
+        const fechaInput2 = iframeDocument.getElementById('date2-' + id) || iframeDocument.querySelector('[id^="date2-"]');
+        if (fechaInput1 && fechaInput2) {
+          const hiddenF1 = document.getElementById('fechaActual-' + id);
+          const hiddenF2 = document.getElementById('fechaDestino-' + id);
+          if (hiddenF1 && fechaInput1.value) hiddenF1.value = fechaInput1.value;
+          if (hiddenF2 && fechaInput2.value) hiddenF2.value = fechaInput2.value;
+        }
+      };
+
       // Validación de fechas en todos los formularios de edición
       document.querySelectorAll('.form-editar-manga').forEach(function(form) {
+        if (form.dataset.modalEditarInicializado === '1') return;
+        form.dataset.modalEditarInicializado = '1';
+
         const id = form.id.replace('mi-formulario-', '');
         const iframe = document.getElementById('iframeFechas-' + id);
         if (iframe) {
           iframe.addEventListener('load', function() {
-            const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-            const fechaInput1 = iframeDocument.querySelector('[id^="date1-"]');
-            const fechaInput2 = iframeDocument.querySelector('[id^="date2-"]');
-            if (fechaInput1 && fechaInput2) {
-              document.getElementById('fechaActual-' + id).value = fechaInput1.value;
-              document.getElementById('fechaDestino-' + id).value = fechaInput2.value;
-            }
+            sincronizarDesdeIframe(iframe, id);
           });
+          if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
+            sincronizarDesdeIframe(iframe, id);
+          }
         }
 
         form.addEventListener('submit', function(event) {
           const id = this.id.replace('mi-formulario-', '');
           const iframe = document.getElementById('iframeFechas-' + id);
-          if (!iframe) return;
-
-          const iframeDocument = iframe.contentDocument || iframe.contentWindow.document;
-          const fechaInput1 = iframeDocument.querySelector('[id^="date1-"]');
-          const fechaInput2 = iframeDocument.querySelector('[id^="date2-"]');
-
           const error = document.getElementById('error-' + id);
           const errorMensaje = document.getElementById('error-mensaje-' + id);
 
-          if (fechaInput1 && fechaInput2) {
-            if (!fechaInput1.value || !fechaInput2.value) {
-              errorMensaje.textContent = 'Las fechas deben estar completas.';
-              error.style.display = 'flex';
-              event.preventDefault();
-              return;
-            }
+          if (!iframe) return;
 
-            if (fechaInput1.value === fechaInput2.value) {
-              errorMensaje.textContent = 'Las fechas no pueden ser iguales.';
-              error.style.display = 'flex';
-              event.preventDefault();
-              return;
-            } else if (fechaInput1.value < fechaInput2.value) {
-              errorMensaje.textContent = 'La Ultima Fecha no puede ser menor a la Penultima Fecha.';
-              error.style.display = 'flex';
-              event.preventDefault();
-              return;
-            }
+          const iframeDocument = iframe.contentDocument || (iframe.contentWindow ? iframe.contentWindow.document : null);
+          const fechaInput1 = iframeDocument ? iframeDocument.getElementById('date1-' + id) : null;
+          const fechaInput2 = iframeDocument ? iframeDocument.getElementById('date2-' + id) : null;
 
-            error.style.display = 'none';
-            document.getElementById('fechaActual-' + id).value = fechaInput1.value;
-            document.getElementById('fechaDestino-' + id).value = fechaInput2.value;
-          } else {
-            errorMensaje.textContent = 'No se pudieron cargar las fechas. Intenta nuevamente.';
+          if (!fechaInput1 || !fechaInput2) {
+            errorMensaje.textContent = 'Espera a que terminen de cargar las fechas antes de guardar.';
             error.style.display = 'flex';
             event.preventDefault();
+            return;
           }
+
+          const f1 = fechaInput1.value.trim();
+          const f2 = fechaInput2.value.trim();
+
+          if (!f1 || !f2 || f1.startsWith('0000') || f2.startsWith('0000')) {
+            errorMensaje.textContent = 'Debes ingresar ambas fechas válidas (no pueden estar vacías ni en 0000-00-00).';
+            error.style.display = 'flex';
+            event.preventDefault();
+            return;
+          }
+
+          if (f1 === f2) {
+            errorMensaje.textContent = 'Las fechas no pueden ser iguales.';
+            error.style.display = 'flex';
+            event.preventDefault();
+            return;
+          }
+
+          if (f1 < f2) {
+            errorMensaje.textContent = 'La Última Fecha no puede ser menor a la Penúltima Fecha.';
+            error.style.display = 'flex';
+            event.preventDefault();
+            return;
+          }
+
+          // Forzar la escritura en los inputs ocultos antes de que salga el POST
+          document.getElementById('fechaActual-' + id).value = f1;
+          document.getElementById('fechaDestino-' + id).value = f2;
+          error.style.display = 'none';
         });
       });
 
       // Switch de Anime
       document.querySelectorAll('.anime-toggle-switch').forEach(function(chk) {
+        if (chk.dataset.animeSwitchInicializado === '1') return;
+        chk.dataset.animeSwitchInicializado = '1';
         chk.addEventListener('change', function() {
           const targetDiv = document.getElementById(this.dataset.targetDiv);
           if (targetDiv) {
@@ -468,6 +495,12 @@ foreach ($links_guardados as $index => $link_guardado) {
           }
         });
       });
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', inicializarModalesEditarManga);
+    } else {
+      inicializarModalesEditarManga();
+    }
   </script>
 <?php endif; ?>
